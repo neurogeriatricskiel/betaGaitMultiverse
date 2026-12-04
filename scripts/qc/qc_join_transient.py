@@ -18,9 +18,13 @@ Purpose
         +/-MASK_S around the join masked, next to the unmasked set;
       - whether the 2 s epoch containing the join was kept in the AutoReject
         epochs used for the ICA fit (drop log of preica_clean_epo.fif).
+    The reference contrasts use the TFR of config.TFR_MODE (continuous:
+    src.continuous_tfr; per_cycle: src.averaging_order's per-cycle loop).
     Multiverse: for the two cached subjects with the largest join ratio, the
     same early-cycle removal in each 0.5 Hz, 60 Hz low-pass universe, from
-    the float32 branch caches.
+    the float32 branch caches (per-cycle TFR, src.multiverse_frontal).
+    With --reference-only the multiverse part is not run and its block is
+    carried over from the existing stepup_join_transient.txt, labelled.
 Inputs
     datasets/stepup/d00_raw/ (bad-channel recomputation)
     datasets/stepup/d02_prep/sub-*_concat_raw.fif, sub-*_preica_clean_epo.fif
@@ -33,10 +37,11 @@ Outputs
 Manuscript
     Methods 2.3 (preprocessing; concatenation before filtering).
 Run
-    python scripts/qc/qc_join_transient.py   (about 30 min, about 3 GB RAM)
+    python scripts/qc/qc_join_transient.py [--reference-only]   (about 30 min, about 3 GB RAM)
 """
 
 import os
+import sys
 
 os.environ["BETAGAIT_DATASET"] = "stepup"
 
@@ -52,10 +57,12 @@ from src.averaging_order import (  # noqa: E402
     cycle_ersp_orders,
     standing_power_and_magnitude,
 )
+from src.continuous_tfr import continuous_ersp  # noqa: E402
 from src.ersp import load_group_anchors, load_reference_anchors, phase_split_indices  # noqa: E402
 from src.multiverse_frontal import beta_phase_maps  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
 from src.pipeline_steps import load_and_concatenate  # noqa: E402
+from src.reference_ersp import FREQS, N_CYCLES  # noqa: E402
 from src.roi_diagnostics import reference_cohort  # noqa: E402
 from src.spatial_filter import apply_linear_roi, linear_roi_weights  # noqa: E402
 
@@ -136,22 +143,29 @@ def roi_contrast(ersp: np.ndarray, weights: np.ndarray, phase_idx) -> float:
 
 def reference_contrasts(subject: str, dirs: dict, anchors, phase_idx) -> dict:
     """Return the stored contrast, its recomputation and the contrast without early cycles."""
-    clean = mne.io.read_raw_fif(
-        dirs["clean"] / f"sub-{subject}_desc-icaClean_concat_raw.fif", preload=True
-    )
-    bp, bm, ch = standing_power_and_magnitude(clean)
-    idx = [clean.ch_names.index(c) for c in ch]
-    segs = np.load(dirs["gaitepochs"] / f"sub-{subject}_gait_segments.npy", allow_pickle=True)
-    sf = float(np.load(dirs["gaitepochs"] / f"sub-{subject}_gait_sfreq.npy"))
+    clean_path = dirs["clean"] / f"sub-{subject}_desc-icaClean_concat_raw.fif"
     meta = pd.read_csv(dirs["gaitepochs"] / f"sub-{subject}_cycles_kept.tsv", sep="\t")
     w = np.load(dirs["ersp"] / f"sub-{subject}_roi_weights.npy")
     stored = np.load(dirs["ersp"] / f"sub-{subject}_ersp_beta.npy")
-    full, _, n_full = cycle_ersp_orders(segs, idx, sf, meta, bp, bm, anchors)
     late = (meta["rhs_start_s"] >= EARLY_S).to_numpy()
-    cut, _, n_cut = cycle_ersp_orders(
-        [s for s, k in zip(segs, late, strict=True) if k], idx, sf,
-        meta[late].reset_index(drop=True), bp, bm, anchors,
-    )  # fmt: skip
+    if config.TFR_MODE == "continuous":
+        clean = mne.io.read_raw_fif(clean_path, preload=False)
+        out_full = continuous_ersp(clean, meta, anchors, FREQS, N_CYCLES)
+        out_cut = continuous_ersp(
+            clean, meta[late].reset_index(drop=True), anchors, FREQS, N_CYCLES
+        )
+        full, n_full, cut, n_cut = out_full.ersp, out_full.n_cycles, out_cut.ersp, out_cut.n_cycles
+    else:
+        clean = mne.io.read_raw_fif(clean_path, preload=True)
+        bp, bm, ch = standing_power_and_magnitude(clean)
+        idx = [clean.ch_names.index(c) for c in ch]
+        segs = np.load(dirs["gaitepochs"] / f"sub-{subject}_gait_segments.npy", allow_pickle=True)
+        sf = float(np.load(dirs["gaitepochs"] / f"sub-{subject}_gait_sfreq.npy"))
+        full, _, n_full = cycle_ersp_orders(segs, idx, sf, meta, bp, bm, anchors)
+        cut, _, n_cut = cycle_ersp_orders(
+            [s for s, k in zip(segs, late, strict=True) if k], idx, sf,
+            meta[late].reset_index(drop=True), bp, bm, anchors,
+        )  # fmt: skip
     return {
         "stored_db": roi_contrast(stored, w, phase_idx),
         "recomputed_db": roi_contrast(full, w, phase_idx),
@@ -221,6 +235,16 @@ def multiverse_lines(table: pd.DataFrame, dirs: dict) -> list[str]:
     return lines
 
 
+def carried_multiverse_lines(previous: "os.PathLike") -> list[str]:
+    """Multiverse block of the existing report, labelled as not rerun (--reference-only)."""
+    text = open(previous).read().splitlines() if os.path.exists(previous) else []
+    start = next((i for i, line in enumerate(text) if line.startswith("Multiverse,")), None)
+    if start is None:
+        return ["", "Multiverse part not run (--reference-only); no earlier block to carry over."]
+    return ["", "Multiverse part not rerun (--reference-only); carried over from the previous "
+            "run, per-cycle TFR:", *text[start:]]  # fmt: skip
+
+
 def group_lines(table: pd.DataFrame) -> list[str]:
     """Group paired t-test (DS - swing against 0) stored vs without early cycles."""
     lines = ["", f"Group Cz-ROI beta double stance vs swing, n = {len(table)}:"]
@@ -268,8 +292,12 @@ def main() -> None:
         f"{int(table.bads_change.sum())}/{len(table)} subjects; join epoch kept for the ICA fit: "
         f"{int((table.join_epoch_drop_log == '').sum())}/{len(table)}",
     ]
-    lines += multiverse_lines(table, dirs)
-    (config.DIR_QC / "stepup_join_transient.txt").write_text("\n".join(lines) + "\n")
+    out = config.DIR_QC / "stepup_join_transient.txt"
+    if "--reference-only" in sys.argv[1:]:
+        lines += carried_multiverse_lines(out)
+    else:
+        lines += multiverse_lines(table, dirs)
+    out.write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 

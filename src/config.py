@@ -137,9 +137,20 @@ PIPELINE_TFR_FMAX = 60.0  # Hz -- reference TFR ceiling (8-60 Hz)
 MULTIVERSE_TFR_FMAX = 40.0  # Hz -- multiverse TFR ceiling (8-40 Hz)
 TFR_N_CYCLES_DIVISOR = 2.0  # Morlet n_cycles = f / this
 TFR_N_POINTS = 101  # gait-cycle grid, 0-100 % in 1 % steps
-TFR_EDGE_CROP = 0.05  # fraction cropped at each edge after the TFR
+TFR_EDGE_CROP = 0.05  # fraction cropped at each edge after the TFR (per_cycle mode only)
 BASELINE_EDGE_TRIM_S = 2.0  # s -- trimmed off the end of the standing baseline
 # ERSP = mean over cycles of 10*log10(P_cycle / P_standing), dB.
+# TFR mode (src.continuous_tfr). "continuous": Morlet on the whole walking
+# segment, padded by TFR_PAD_S of real data on each side but never across a
+# file boundary (the treadmill STAND/CS join), cycles cut after the transform,
+# no edge crop; standing power likewise from the continuous STAND segment.
+# "per_cycle": Morlet on each cycle alone with TFR_EDGE_CROP (src.cycle_tfr),
+# the stored path before continuous became primary. Override: BETAGAIT_TFR_MODE.
+TFR_MODES = ("continuous", "per_cycle")
+TFR_MODE = os.environ.get("BETAGAIT_TFR_MODE", "continuous")
+if TFR_MODE not in TFR_MODES:
+    raise ValueError(f"Unknown TFR_MODE {TFR_MODE!r} -- expected one of {TFR_MODES}")
+TFR_PAD_S = 3.0  # s -- continuous mode: real data added on each side of a segment
 
 # =====================================================================
 # 9. ROI and beta band                                           [M2.6]
@@ -364,7 +375,12 @@ def parameter_rows() -> list[tuple]:
             "TFR",
             *both(
                 f"Morlet, n_cycles = f/{TFR_N_CYCLES_DIVISOR:g}, "
-                f"{TFR_EDGE_CROP:.0%} edge crop, {TFR_N_POINTS} points"
+                + (
+                    f"continuous segment (+/- {TFR_PAD_S:g} s), cut per cycle"
+                    if TFR_MODE == "continuous"
+                    else f"per cycle, {TFR_EDGE_CROP:.0%} edge crop"
+                )
+                + f", {TFR_N_POINTS} points"
             ),
             "M2.5",
         ),
