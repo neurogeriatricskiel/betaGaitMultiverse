@@ -36,6 +36,7 @@ Inputs
     datasets/stepup/d00_raw/ (BrainVision STAND + CS)
 Outputs
     results/pipeline/stepup/qc/stepup_gedai_gate_check.txt, stepup_gedai_gate.tsv
+    results/supplementary/stepup_gedai_gate.png (src.gedai_figure; gate subjects)
 Manuscript
     Methods 2.7 (GEDAI exclusion).
 Run
@@ -58,6 +59,7 @@ import pandas as pd  # noqa: E402
 from src import config  # noqa: E402
 from src.cycle_tfr import annotation_segment  # noqa: E402
 from src.ersp import BETA_FMAX, BETA_FMIN  # noqa: E402
+from src.gedai_figure import SPECTRUM_FMAX, SPECTRUM_FMIN, draw_gate_figure  # noqa: E402
 from src.nodes import gedai_node  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
 from src.pipeline_steps import load_and_concatenate, preprocess_raw  # noqa: E402
@@ -138,8 +140,20 @@ def row(subject: str, mult: float, name: str, fit: str, average: str) -> dict:
     }  # fmt: skip
 
 
-def subject_rows(subject: str, raw_dir) -> list[dict]:
-    """All segments x both broadband multipliers, then the join-free and separate-fit rows."""
+def roi_spectrum(raw) -> tuple[np.ndarray, np.ndarray]:
+    """Return the Cz-ROI Welch PSD (median average), SPECTRUM_FMIN-SPECTRUM_FMAX Hz."""
+    psd = raw.compute_psd(
+        fmin=SPECTRUM_FMIN, fmax=SPECTRUM_FMAX, picks="eeg", average="median", verbose=False
+    )
+    weights = linear_roi_weights(raw.info, center_ch=config.ROI_CENTER_CH)
+    return psd.freqs, apply_linear_roi(psd.get_data(), weights)
+
+
+def subject_rows(subject: str, raw_dir) -> tuple[list[dict], tuple]:
+    """All segments x both broadband multipliers, then the join-free and separate-fit rows.
+
+    Also returns (freqs, before, after), the primary Cz-ROI spectrum for the figure.
+    """
     raw = load_and_concatenate(subject, raw_dir)
     kw = {
         "highpass_hz": config.REFERENCE_HIGHPASS_HZ, "lowpass_hz": config.REFERENCE_LOWPASS_HZ,
@@ -155,6 +169,9 @@ def subject_rows(subject: str, raw_dir) -> list[dict]:
         for name in SEGMENTS:
             stats = removed(segment(before, name), segment(after, name))
             rows.append(row(subject, mult, name, "whole", "mean") | stats)
+        if mult == config.GEDAI_SETTINGS["broadband_noise_multiplier"]:
+            freqs, psd_before = roi_spectrum(segment(before, PRIMARY["segment"]))
+            spectrum = (freqs, psd_before, roi_spectrum(segment(after, PRIMARY["segment"]))[1])
         for name in JOIN_FREE:
             for avg in ("mean", "median"):
                 stats = removed(segment(before, name), segment(after, name), avg)
@@ -170,7 +187,7 @@ def subject_rows(subject: str, raw_dir) -> list[dict]:
             for avg in ("mean", "median"):
                 stats = removed(trimmed(before, name), trimmed(after, name), avg)
                 rows.append(row(subject, mult, name, "separate", avg) | stats)
-    return rows
+    return rows, spectrum
 
 
 def assign_role(table: pd.DataFrame) -> pd.Series:
@@ -290,15 +307,20 @@ def main() -> None:
     dirs = get_dataset_dirs("stepup")
     gate_subjects = list(config.GEDAI_GATE_SUBJECTS)
     subjects = reference_cohort("stepup", dirs) if sys.argv[1:] == ["all"] else gate_subjects
-    t0, rows = time.time(), []
+    t0, rows, spectra = time.time(), [], {}
     for s in subjects:
-        rows += subject_rows(s, dirs["raw"])
+        subject_table, spectra[s] = subject_rows(s, dirs["raw"])
+        rows += subject_table
         print(f"sub-{s} done ({(time.time() - t0) / 60:.1f} min)", flush=True)
     table = pd.DataFrame(rows)
     table.insert(1, "role", assign_role(table))
     table.to_csv(config.DIR_QC / "stepup_gedai_gate.tsv", sep="\t", index=False,
                  float_format="%.10g", lineterminator="\n")  # fmt: skip
     lines = report(table, gate_subjects, (time.time() - t0) / 60)
+    draw_gate_figure(
+        {s: spectra[s] for s in gate_subjects}, table, config.GEDAI_GATE_THRESHOLD_PCT,
+        JOIN_TRIM_S, config.DIR_SUPPLEMENTARY / "stepup_gedai_gate.png",
+    )  # fmt: skip
     (config.DIR_QC / "stepup_gedai_gate_check.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
