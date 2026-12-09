@@ -3,8 +3,10 @@
 Three decision nodes (highpass_hz, asr_mode, iclabel_rule). The same
 event-anchored double-stance - swing beta contrast as the reference
 pipeline, reusing src.cycle_tfr and src.ersp; TFR range 8-40 Hz
-(MULTIVERSE_TFR_FMAX). ICA is fitted once per (highpass_hz, asr_mode,
-lowpass_hz) branch and cached; the three IC rules reuse it.
+(MULTIVERSE_TFR_FMAX), per config.TFR_MODE (continuous-segment TFR by
+default, src.continuous_tfr; "per_cycle" = the per-cycle path). ICA is
+fitted once per (highpass_hz, asr_mode, lowpass_hz) branch and cached; the
+three IC rules reuse it.
 """
 
 from pathlib import Path
@@ -31,9 +33,11 @@ from src.config import (
     ROI_CENTER_CH,
     TFR_EDGE_CROP,
     TFR_FMIN,
+    TFR_MODE,
     TFR_N_CYCLES_DIVISOR,
     TFR_N_POINTS,
 )
+from src.continuous_tfr import continuous_ersp
 from src.cycle_tfr import (
     annotation_segment,
     cycle_event_indices,
@@ -183,17 +187,21 @@ def run_subject_multiverse(subject: str, decisions: dict) -> dict:
 
     anchors = load_group_anchors(ersp_dir)  # shared with the reference pipeline
     cycles = pd.read_csv(event_dir / f"sub-{subject}_cycles.tsv", sep="	")
-    ersp_per_cycle = cycle_ersp_from_clean_raw(raw_clean, subject, cycles, anchors)
-    n_cycles = ersp_per_cycle.shape[0]
-
     # Event-anchored double-stance / swing phase split (same anchors used
-    # for warping above, so this is a fixed grid split -- see src.ersp)
+    # for warping below, so this is a fixed grid split -- see src.ersp)
     double_stance_idx, swing_idx = phase_split_indices(anchors, TFR_N_POINTS)
 
-    ersp_double_stance = ersp_per_cycle[:, :, :, double_stance_idx].mean(
-        axis=(0, -1)
-    )  # (n_ch, n_freqs)
-    ersp_swing = ersp_per_cycle[:, :, :, swing_idx].mean(axis=(0, -1))  # (n_ch, n_freqs)
+    if TFR_MODE == "continuous":
+        ersp_mean, n_cycles = continuous_universe_ersp(raw_clean, subject, cycles, anchors)
+        ersp_double_stance = ersp_mean[..., double_stance_idx].mean(axis=-1)  # (n_ch, n_freqs)
+        ersp_swing = ersp_mean[..., swing_idx].mean(axis=-1)  # (n_ch, n_freqs)
+    else:
+        ersp_per_cycle = cycle_ersp_from_clean_raw(raw_clean, subject, cycles, anchors)
+        n_cycles = ersp_per_cycle.shape[0]
+        ersp_double_stance = ersp_per_cycle[:, :, :, double_stance_idx].mean(
+            axis=(0, -1)
+        )  # (n_ch, n_freqs)
+        ersp_swing = ersp_per_cycle[:, :, :, swing_idx].mean(axis=(0, -1))  # (n_ch, n_freqs)
 
     # Linear Cz-ROI beta-band reduction -- same as prepana07
     weights = linear_roi_weights(raw_clean.info, center_ch=ROI_CENTER_CH)
@@ -269,6 +277,40 @@ def cycle_ersp_from_clean_raw(
     return log_ratio_per_cycle(tfr_cycles, baseline_power)
 
 
+def continuous_universe_ersp(
+    raw_clean: mne.io.BaseRaw,
+    subject: str,
+    cycles: pd.DataFrame,
+    anchors: tuple[float, float, float],
+) -> tuple[np.ndarray, int]:
+    """Mean ERSP over cycles (dB re standing) with the continuous-segment TFR, 8-40 Hz.
+
+    Same cycles, amplitude rule and warp as ``cycle_ersp_from_clean_raw``;
+    the power comes from the continuous walking segment (src.continuous_tfr).
+
+    Parameters
+    ----------
+    raw_clean : mne.io.BaseRaw
+        ICA-corrected STAND + CS recording.
+    subject : str
+        Subject ID, for error messages.
+    cycles : pandas.DataFrame
+        Gait cycles (rhs_start_s, rhs_end_s, lto_s, lhs_s, rto_s), seconds from walk onset.
+    anchors : tuple of float
+        Group-median (LTO, LHS, RTO) anchors, % of the cycle.
+
+    Returns
+    -------
+    ersp : numpy.ndarray, shape (n_channels, n_freqs, TFR_N_POINTS)
+    n_cycles : int
+        Cycles averaged.
+    """
+    out = continuous_ersp(raw_clean, cycles, anchors, FREQS, N_CYCLES_WAV, n_points=TFR_N_POINTS)
+    if out.n_cycles < MIN_GAIT_CYCLES:
+        raise RuntimeError(f"sub-{subject}: only {out.n_cycles} gait cycles accepted")
+    return out.ersp, out.n_cycles
+
+
 def cached_universe_roi_ersp(
     subject: str, decisions: dict, gait_events_dir: Path, anchors: tuple[float, float, float]
 ) -> np.ndarray:
@@ -297,8 +339,12 @@ def cached_universe_roi_ersp(
             f"sub-{subject}: no cached ICA-corrected data at {iclean_path} -- "
             "run mulana02_run_multiverse.py for this universe first."
         )
-    raw_clean = mne.io.read_raw_fif(iclean_path, preload=True, verbose=False)
     cycles = pd.read_csv(gait_events_dir / f"sub-{subject}_cycles.tsv", sep="	")
-    ersp_mean = cycle_ersp_from_clean_raw(raw_clean, subject, cycles, anchors).mean(axis=0)
+    if TFR_MODE == "continuous":
+        raw_clean = mne.io.read_raw_fif(iclean_path, preload=False, verbose=False)
+        ersp_mean = continuous_universe_ersp(raw_clean, subject, cycles, anchors)[0]
+    else:
+        raw_clean = mne.io.read_raw_fif(iclean_path, preload=True, verbose=False)
+        ersp_mean = cycle_ersp_from_clean_raw(raw_clean, subject, cycles, anchors).mean(axis=0)
     weights = linear_roi_weights(raw_clean.info, center_ch=ROI_CENTER_CH)
     return apply_linear_roi(ersp_mean, weights)

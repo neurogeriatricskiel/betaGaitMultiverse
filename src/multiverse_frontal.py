@@ -2,13 +2,15 @@
 
 For one subject in one universe, from that universe's cached ICA-corrected
 data (results/multiverse/<ds>/branches/), the channel-level 13-30 Hz
-double-stance and swing ERSP is computed exactly as
-src.multiverse_pipeline.cycle_ersp_from_clean_raw, restricted to the beta
-rows (Morlet rows and the edge crop do not depend on the other frequencies,
-so the rows are identical to the full computation), together with the
+double-stance and swing ERSP is computed exactly as the multiverse does for
+config.TFR_MODE (per_cycle: src.multiverse_pipeline.cycle_ersp_from_clean_raw;
+continuous: src.continuous_tfr), restricted to the beta rows (Morlet rows,
+the edge crop and the padding do not depend on the other frequencies, so the
+rows are identical to the full computation), together with the
 heel-strike-locked 1-40 Hz average at Fpz and Cz. The caches are float32
-files, whereas the stored universe results were computed from float64 data
-in memory, so subject values differ slightly from the stored ones.
+files; the per-cycle universe results were computed from float64 data in
+memory, so subject values differ slightly from those, while the continuous
+universe results were computed from these caches.
 """
 
 from __future__ import annotations
@@ -22,7 +24,15 @@ from scipy.stats import pearsonr, spearmanr
 
 from src import multiverse_pipeline as mp
 from src import roi_diagnostics as rd
-from src.config import AMP_THRESH, MIN_GAIT_CYCLES, ROI_CENTER_CH, TFR_EDGE_CROP, TFR_N_POINTS
+from src.config import (
+    AMP_THRESH,
+    MIN_GAIT_CYCLES,
+    ROI_CENTER_CH,
+    TFR_EDGE_CROP,
+    TFR_MODE,
+    TFR_N_POINTS,
+)
+from src.continuous_tfr import continuous_ersp
 from src.cycle_tfr import (
     annotation_segment,
     cycle_event_indices,
@@ -47,6 +57,12 @@ HS_CHANNELS = ["Fpz", "Cz"]
 def beta_phase_maps(raw: mne.io.BaseRaw, subject: str, cycles: pd.DataFrame, anchors) -> tuple:
     """Double-stance and swing beta ERSP per channel, (n_ch, n_beta_freqs) each, and cycles used."""
     freqs, n_cycles = mp.FREQS[BETA_ROWS], mp.N_CYCLES_WAV[BETA_ROWS]
+    ds_idx, sw_idx = phase_split_indices(anchors, TFR_N_POINTS)
+    if TFR_MODE == "continuous":
+        out = continuous_ersp(raw, cycles, anchors, freqs, n_cycles, n_points=TFR_N_POINTS)
+        if out.n_cycles < MIN_GAIT_CYCLES:
+            raise RuntimeError(f"sub-{subject}: only {out.n_cycles} gait cycles accepted")
+        return out.ersp[..., ds_idx].mean(-1), out.ersp[..., sw_idx].mean(-1), out.n_cycles
     base = mp.compute_standing_baseline(
         standing_segment(raw, subject), freqs, n_cycles, edge_crop=TFR_EDGE_CROP,
         amp_thresh=AMP_THRESH,
@@ -71,7 +87,6 @@ def beta_phase_maps(raw: mne.io.BaseRaw, subject: str, cycles: pd.DataFrame, anc
     if len(warped) < MIN_GAIT_CYCLES:
         raise RuntimeError(f"sub-{subject}: only {len(warped)} gait cycles accepted")
     ersp = log_ratio_per_cycle(warped, base)
-    ds_idx, sw_idx = phase_split_indices(anchors, TFR_N_POINTS)
     return ersp[..., ds_idx].mean(axis=(0, -1)), ersp[..., sw_idx].mean(axis=(0, -1)), len(warped)
 
 

@@ -1,9 +1,12 @@
 """ERSP of one subject for reference stage 5 (prepana05).
 
-Per gait cycle: Morlet power, edge crop, amplitude rejection and the
-4-segment warp to the reference anchors (src.cycle_tfr, src.ersp); ERSP =
-mean over cycles of 10*log10(P_cycle / P_standing); double-stance and
-swing averages on the warped grid.
+TFR_MODE "per_cycle" (subject_ersp): per gait cycle Morlet power, edge
+crop, amplitude rejection and the 4-segment warp to the reference anchors
+(src.cycle_tfr, src.ersp). TFR_MODE "continuous" (subject_ersp_continuous):
+Morlet power of the continuous walking segment cut per cycle, same warp
+(src.continuous_tfr). Both: ERSP = mean over cycles of
+10*log10(P_cycle / P_standing); double-stance and swing averages on the
+warped grid.
 """
 
 from collections.abc import Sequence
@@ -19,9 +22,11 @@ from src.config import (
     ROI_CENTER_CH,
     TFR_EDGE_CROP,
     TFR_FMIN,
+    TFR_MODE,
     TFR_N_CYCLES_DIVISOR,
     TFR_N_POINTS,
 )
+from src.continuous_tfr import continuous_ersp
 from src.cycle_tfr import cycle_event_indices, cycle_power, log_ratio_per_cycle, standing_segment
 from src.ersp import compute_standing_baseline, phase_split_indices, warp_cycle_to_grid
 from src.qc import BASELINE_POWER_RANGE_V2, ersp_flag, log_qc
@@ -180,6 +185,53 @@ def subject_ersp(
     }
 
 
+def subject_ersp_continuous(
+    raw: mne.io.BaseRaw,
+    cycles: pd.DataFrame,
+    anchors: tuple[float, float, float],
+    subject: str,
+) -> dict | None:
+    """Stage-5 computation for one subject with the continuous-segment TFR.
+
+    Parameters
+    ----------
+    raw : mne.io.BaseRaw
+        ICA-corrected concatenated recording with "STAND" and "CS" annotations.
+    cycles : pandas.DataFrame
+        Kept cycles (rhs_start_s, rhs_end_s, lto_s, lhs_s, rto_s), seconds from the CS onset.
+    anchors : tuple of float
+        Reference warp anchors, % of the cycle.
+    subject : str
+        Subject ID, for messages.
+
+    Returns
+    -------
+    dict or None
+        The keys of ``subject_ersp``; double stance and swing are the phase
+        means of the cycle-mean ERSP (equal to the mean of the per-cycle
+        phase means). None if no cycle survives.
+    """
+    out = continuous_ersp(raw, cycles, anchors, FREQS, N_CYCLES, n_points=TFR_N_POINTS)
+    print(f"  Baseline shape: {out.baseline.shape}  range=[{out.baseline.min():.4e}, "
+          f"{out.baseline.max():.4e}]  (continuous)")  # fmt: skip
+    print(f"  Gait cycles outside the CS segment   : {out.n_rejected_bounds}")
+    print(f"  Gait cycles rejected by amplitude    : {out.n_rejected_amplitude}")
+    print(f"  Gait cycles rejected by event order  : {out.n_rejected_event_order}")
+    print(f"  Gait cycles accepted                 : {out.n_cycles}")
+    if out.n_cycles == 0:
+        print(f"  sub-{subject}: no cycle accepted")
+        return None
+    double_stance_idx, swing_idx = phase_split_indices(anchors, n_points=TFR_N_POINTS)
+    return {
+        "ersp": out.ersp,
+        "double_stance": out.ersp[..., double_stance_idx].mean(axis=-1),
+        "swing": out.ersp[..., swing_idx].mean(axis=-1),
+        "baseline": out.baseline,
+        "stand_channels": list(raw.ch_names),
+        "n_cycles": out.n_cycles,
+    }
+
+
 def save_roi_weights(info: mne.Info, dirs: dict, subject: str) -> np.ndarray | None:
     """Save the linear Cz-ROI weights and their topography; None on failure."""
     try:
@@ -236,6 +288,7 @@ def log_ersp_qc(result: dict, weights: np.ndarray | None, dirs: dict, subject: s
         "swing_roi_db": roi_db(result["swing"]),
         "baseline_mean_v2": float(round(baseline_mean, 20)),
         "baseline_ok": baseline_ok,
+        "tfr_mode": TFR_MODE,
     }
     log_qc(qc_dir=dirs["qc"], subject=subject, stage="ersp", flag=flag, metrics=metrics)
     print(f"  QC ersp: {flag}  cycles={result['n_cycles']}  nan={n_nan}  range={ersp_range:.2f}dB")

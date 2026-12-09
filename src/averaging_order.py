@@ -4,10 +4,12 @@ ours   : ERSP = mean_k 10*log10(P_k / P_standing)       (prepana05; the stored E
 source : ERSP = 20*log10(mean_k |X_k| / mean |X_standing|), |X| = sqrt(P)
          (Jacobsen et al.'s order)
 
-The TFR, edge crop, amplitude rejection, standing baseline and warp are
-those of prepana05 (src.cycle_tfr, src.reference_ersp); the recomputed
-"ours" is compared with the stored ERSP. Used by
-scripts/qc/qc_averaging_order.py and qc_log_averaging_bias.py.
+The TFR, amplitude rejection, standing baseline and warp are those of
+prepana05 for config.TFR_MODE: per_cycle (src.cycle_tfr, src.reference_ersp,
+edge crop; cycle_ersp_orders) or continuous (src.continuous_tfr with
+magnitude=True); the recomputed "ours" is compared with the stored ERSP.
+Used by scripts/qc/qc_averaging_order.py, qc_log_averaging_bias.py and
+qc_join_transient.py.
 """
 
 from collections.abc import Sequence
@@ -19,7 +21,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import ttest_rel
 
-from src.config import AMP_THRESH, BASELINE_EPOCH_DUR_S, TFR_N_POINTS
+from src.config import AMP_THRESH, BASELINE_EPOCH_DUR_S, TFR_MODE, TFR_N_POINTS
+from src.continuous_tfr import continuous_ersp
 from src.cycle_tfr import cycle_event_indices, cycle_power, standing_segment
 from src.ersp import BETA_FMAX, BETA_FMIN, warp_cycle_to_grid
 from src.plot_style import CMAP
@@ -143,15 +146,19 @@ def subject_ersp_orders(
     weights : numpy.ndarray
         Linear Cz-ROI weights.
     """
-    raw = mne.io.read_raw_fif(
-        dirs["clean"] / f"sub-{sub}_desc-icaClean_concat_raw.fif", preload=True, verbose=False
-    )
-    bp, bm, stand_ch = standing_power_and_magnitude(raw)
-    segs = np.load(dirs["gaitepochs"] / f"sub-{sub}_gait_segments.npy", allow_pickle=True)
-    sf = float(np.load(dirs["gaitepochs"] / f"sub-{sub}_gait_sfreq.npy"))
+    clean = dirs["clean"] / f"sub-{sub}_desc-icaClean_concat_raw.fif"
     meta = pd.read_csv(dirs["gaitepochs"] / f"sub-{sub}_cycles_kept.tsv", sep="\t")
-    ref_idx = [raw.ch_names.index(ch) for ch in stand_ch]
-    ours, source, n = cycle_ersp_orders(segs, ref_idx, sf, meta, bp, bm, anchors)
+    if TFR_MODE == "continuous":
+        raw = mne.io.read_raw_fif(clean, preload=False, verbose=False)
+        out = continuous_ersp(raw, meta, anchors, FREQS, N_CYCLES, magnitude=True)
+        ours, source, n = out.ersp, out.source_ersp, out.n_cycles
+    else:
+        raw = mne.io.read_raw_fif(clean, preload=True, verbose=False)
+        bp, bm, stand_ch = standing_power_and_magnitude(raw)
+        segs = np.load(dirs["gaitepochs"] / f"sub-{sub}_gait_segments.npy", allow_pickle=True)
+        sf = float(np.load(dirs["gaitepochs"] / f"sub-{sub}_gait_sfreq.npy"))
+        ref_idx = [raw.ch_names.index(ch) for ch in stand_ch]
+        ours, source, n = cycle_ersp_orders(segs, ref_idx, sf, meta, bp, bm, anchors)
     stored = np.load(dirs["ersp"] / f"sub-{sub}_ersp_beta.npy")
     w = np.load(dirs["ersp"] / f"sub-{sub}_roi_weights.npy")
     print(

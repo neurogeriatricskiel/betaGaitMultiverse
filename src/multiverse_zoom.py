@@ -17,8 +17,9 @@ from matplotlib.figure import Figure
 from matplotlib.gridspec import GridSpec
 from matplotlib.image import AxesImage
 
+from src import apa
 from src import plot_style as ps
-from src.config import MULTIVERSE_LOWPASS_HZ, TFR_N_POINTS
+from src.config import MULTIVERSE_LOWPASS_HZ, TFR_MODE, TFR_N_POINTS
 from src.ersp import BETA_FMAX, BETA_FMIN, phase_split_indices
 from src.multiverse_pipeline import FREQS, cached_universe_roi_ersp
 from src.multiverse_results import universe_table
@@ -81,14 +82,16 @@ def print_selection(table: pd.DataFrame, selection: dict) -> None:
 
 
 def load_cached_panels(cache_path: Path, selection: dict) -> tuple[dict, dict] | None:
-    """Panel arrays from the cache if it matches the selection, else None."""
+    """Panel arrays from the cache if it matches the selection and TFR_MODE, else None."""
     if not cache_path.exists():
         return None
     cache = np.load(cache_path)
+    cache_mode = str(cache["tfr_mode"]) if "tfr_mode" in cache.files else "per_cycle"
     if (
         all(int(cache[f"{lb}_universe"]) == int(selection[lb]["universe"]) for lb in ORDER)
         and np.array_equal(cache["freqs"], FREQS)
         and all(int(cache[f"{lb}_n"]) == int(selection[lb]["n_subjects"]) for lb in ORDER)
+        and cache_mode == TFR_MODE
     ):
         print(f"\n  Panel arrays loaded from cache {cache_path}")
         return {lb: cache[f"{lb}_ersp"] for lb in ORDER}, {
@@ -165,6 +168,7 @@ def panel_arrays(
         cache_path,
         freqs=FREQS,
         anchors=np.array(anchors),
+        tfr_mode=TFR_MODE,
         **{f"{lb}_ersp": group_ersp[lb] for lb in ORDER},
         **{f"{lb}_universe": int(selection[lb]["universe"]) for lb in ORDER},
         **{f"{lb}_n": n_used[lb] for lb in ORDER},
@@ -227,8 +231,8 @@ def draw_columns(
         ps.draw_phase_bar(ax_phases, anchors)
         ax_heat.set_title(
             f"{label.capitalize()}: {ps.universe_label(row)}\n"
-            f"{row['effect_db']:+.2f} dB, t({int(row['n_subjects']) - 1}) = {row['t_stat']:.2f}, "
-            f"{ps.format_p(row['p_val'])}",
+            f"{apa.format_mean(row['effect_db'])}, "
+            f"{apa.format_test(row['t_stat'], int(row['n_subjects']) - 1, row['p_val'])}",
             fontsize=ps.FS_LABEL,
         )
     return im

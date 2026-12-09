@@ -9,7 +9,10 @@ Purpose
     (src.multiverse_results.universe_table), and the 40 Hz specification
     curve drawn with the main figure's code (src.spec_curve). Checks that
     the 60 Hz columns equal the current specification-curve statistics.
-    Read-only on both pkl files.
+    Read-only on both pkl files. The 40 Hz archive was computed with the
+    per-cycle TFR and is not recomputed; the 60 Hz run uses the TFR mode
+    recorded in its pkl (tfr_mode; absent = per-cycle). Column suffixes and
+    the figure title name each run's TFR.
 Inputs
     results/multiverse/stepup/comet/results/multiverse_results.pkl
     results/multiverse/stepup_40hz_archive/comet/results/multiverse_results.pkl
@@ -47,6 +50,14 @@ from src.spec_curve import CI_LEVEL, check_ci_within_ylim, plot_spec_curve  # no
 
 DECISIONS = ["highpass_hz", "asr_mode", "iclabel_rule"]
 STATS = ["mean", "t", "p", "n"]
+
+
+def tfr_label(comet_dir: Path) -> str:
+    """TFR mode of one run, from its pkl ("per_cycle" when not recorded)."""
+    modes = {d.get("tfr_mode", "per_cycle") for d in load_combined_results(comet_dir).values()}
+    if len(modes) != 1:
+        raise SystemExit(f"{comet_dir}: mixed TFR modes {modes}")
+    return modes.pop()
 
 
 def lowpass_table(comet_dir: Path) -> pd.DataFrame:
@@ -91,7 +102,10 @@ def main() -> None:
         raise SystemExit("Universe numbers map to different decisions in the two runs.")
     check_60hz_matches_current(at60)
 
-    lp60, lp40 = f"{MULTIVERSE_LOWPASS_HZ:g}hz", f"{ARCHIVE_LOWPASS_HZ:g}hz"
+    tfr60 = tfr_label(DIR_MULTIVERSE_COMET)
+    tfr40 = tfr_label(DIR_MULTIVERSE_LOWPASS40_ARCHIVE / "comet")
+    lp60 = f"{MULTIVERSE_LOWPASS_HZ:g}hz_{tfr60}"
+    lp40 = f"{ARCHIVE_LOWPASS_HZ:g}hz_{tfr40}"
     out = at60[DECISIONS].copy()
     for label, table in ((lp60, at60), (lp40, at40)):
         for stat in STATS:
@@ -110,7 +124,8 @@ def main() -> None:
     plot_spec_curve(
         table40,
         DATASET,
-        f"specification curve, 27 universes, {ARCHIVE_LOWPASS_HZ:g} Hz low-pass",
+        f"specification curve, 27 universes, {ARCHIVE_LOWPASS_HZ:g} Hz low-pass, "
+        f"{tfr40.replace('_', '-')} TFR",
         n_label,
         ylim,
         Path(DIR_SUPPLEMENTARY) / f"{DATASET}_speccurve_lowpass40.png",

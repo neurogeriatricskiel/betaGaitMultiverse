@@ -40,16 +40,17 @@ from multiprocessing import Pool  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from src.config import DIR_MULTIVERSE_OUTPUTS, DIR_QC, MULTIVERSE_LOWPASS_HZ  # noqa: E402
+from src.config import DIR_MULTIVERSE_OUTPUTS, DIR_QC, MULTIVERSE_LOWPASS_HZ, TFR_MODE  # noqa: E402
 from src.multiverse_frontal import correlation_lines, subject_universe, universe_row  # noqa: E402
 
 KEYS = ["universe", "highpass_hz", "asr_mode", "iclabel_rule"]
 STORED_COLUMNS = (("db", "mean_db"), ("t", "t"), ("p", "p"))
 HEADER = (
-    "# Values come from the float32 ICA-corrected caches (results/multiverse/{ds}/branches/); "
-    "the stored universe results were computed from float64 data in memory, so per-subject "
-    "ROI contrasts differ from the stored ones by up to {gap:.3f} dB. stored_roi_* are the "
-    "stored values ({ds}_multiverse_universes.tsv).\n"
+    "# TFR mode {mode}. Values come from the float32 ICA-corrected caches "
+    "(results/multiverse/{ds}/branches/); per-subject ROI contrasts differ from the stored "
+    "universe results by up to {gap:.3f} dB (per-cycle results were computed from float64 data "
+    "in memory; continuous results from these caches). stored_roi_* are the stored values "
+    "({ds}_multiverse_universes.tsv).\n"
 )
 
 
@@ -95,7 +96,7 @@ def main() -> None:
     table, gap = build_table(subj, results)
     out = DIR_MULTIVERSE_OUTPUTS / f"{DATASET_ARG}_multiverse_frontal.tsv"
     with open(out, "w", newline="\n") as f:
-        f.write(HEADER.format(ds=DATASET_ARG, gap=gap))
+        f.write(HEADER.format(mode=TFR_MODE, ds=DATASET_ARG, gap=gap))
         table.to_csv(f, sep="\t", index=False, float_format="%.4g", lineterminator="\n")
     n = int(table["n"].iloc[0])
     lines = [

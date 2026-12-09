@@ -7,9 +7,11 @@ Purpose
     (STAND annotation, BASELINE_EPOCH_DUR_S epochs, linear mean power, as in
     the pipeline) and a contiguous walking part cut into gait cycles whose
     lengths and LTO/LHS/RTO times are drawn from the overground cycle
-    tables. Each cycle goes through the pipeline's per-cycle loop
-    (src.averaging_order: Morlet, n_cycles = f / 2, 8-60 Hz, 5 % edge crop,
-    warp to the fixed overground anchors) and gives beta (13-30 Hz) ERSP in
+    tables. Each cycle goes through the pipeline's TFR for config.TFR_MODE
+    (continuous: src.continuous_tfr on the simulated STAND + CS recording;
+    per_cycle: src.averaging_order's loop with the 5 % edge crop; both Morlet,
+    n_cycles = f / 2, 8-60 Hz, warp to the fixed overground anchors) and gives
+    beta (13-30 Hz) ERSP in
       ours   : mean_k 10*log10(P_k / P_standing)
       source : 20*log10(mean_k |X_k| / mean |X_standing|)
     For power that is exponentially distributed (|X| Rayleigh), the mean of
@@ -45,9 +47,12 @@ from src.config import (  # noqa: E402
     SUBJECTS,
     TARGET_SFREQ,
     TFR_EDGE_CROP,
+    TFR_MODE,
 )
+from src.continuous_tfr import continuous_ersp  # noqa: E402
 from src.ersp import BETA_FMAX, BETA_FMIN, load_reference_anchors  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
+from src.reference_ersp import N_CYCLES as MORLET_CYCLES  # noqa: E402
 
 SEEDS = range(20)
 N_CHANNELS = 8
@@ -105,6 +110,13 @@ def simulate(seed, kind, cycles, anchors):
     n_stand = int(round(STAND_S * sf))
 
     info = mne.create_info([f"EEG{i:02d}" for i in range(N_CHANNELS)], sf, "eeg")
+    if TFR_MODE == "continuous":
+        raw = mne.io.RawArray(x, info, verbose=False)
+        raw.set_annotations(mne.Annotations([0.0, STAND_S], [STAND_S, walk_s], ["STAND", "CS"]))
+        out = continuous_ersp(raw, meta, anchors, FREQS, MORLET_CYCLES, magnitude=True)
+        if out.n_cycles != N_CYCLES:
+            raise SystemExit(f"seed {seed} {kind}: {N_CYCLES - out.n_cycles} cycles dropped")
+        return float(out.ersp[:, BETA].mean()), float(out.source_ersp[:, BETA].mean())
     stand = mne.io.RawArray(x[:, :n_stand], info, verbose=False)
     stand.set_annotations(mne.Annotations(0.0, STAND_S, "STAND"))
     bp, bm, _ = standing_power_and_magnitude(stand)
@@ -133,8 +145,13 @@ def main() -> None:
         f"({BASELINE_EPOCH_DUR_S:g} s epochs, linear mean power); {N_CYCLES} cycles per seed "
         f"drawn from {len(cycles)} overground cycles (duration {cycles['dur'].min():.2f}-"
         f"{cycles['dur'].max():.2f} s, median {cycles['dur'].median():.2f} s); "
-        f"Morlet n_cycles = f/2, {FREQS[0]:g}-{FREQS[-1]:g} Hz, {TFR_EDGE_CROP:.0%} edge crop, "
-        f"{TARGET_SFREQ} Hz; warp anchors {tuple(float(a) for a in anchors)}",
+        f"Morlet n_cycles = f/2, {FREQS[0]:g}-{FREQS[-1]:g} Hz, "
+        + (
+            "continuous TFR (whole walking segment, cut per cycle), "
+            if TFR_MODE == "continuous"
+            else f"per-cycle TFR, {TFR_EDGE_CROP:.0%} edge crop, "
+        )
+        + f"{TARGET_SFREQ} Hz; warp anchors {tuple(float(a) for a in anchors)}",
         f"  Expected bias of the mean of log power: 10*log10(e)*(-0.5772) = {EXPECTED_DB:.3f} dB",
         "",
     ]
