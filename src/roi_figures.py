@@ -12,7 +12,7 @@ from scipy.stats import ttest_rel
 from src import plot_style as ps
 from src.ersp import BETA_FMAX, BETA_FMIN
 from src.reference_ersp import FREQS
-from src.spatial_filter import TOPOMAP_SPHERE
+from src.spatial_filter import topomap_kwargs
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -86,7 +86,8 @@ def draw_contrast_topography(
     Notes
     -----
     The colour limit is the largest absolute channel value (no clipping);
-    ``extrapolate="local"`` keeps the map within the electrode hull.
+    Sphere, outline and mask come from ``topomap_kwargs`` (one sphere,
+    ``extrapolate="head"``), as in the group figure.
     """
     vlim = float(np.abs(contrast).max())
     ps.apply_rc()
@@ -101,7 +102,7 @@ def draw_contrast_topography(
     )
     im, _ = mne.viz.plot_topomap(
         contrast, info, axes=ax, show=False, cmap=ps.CMAP, vlim=(-vlim, vlim), contours=4,
-        sphere=TOPOMAP_SPHERE, extrapolate="local",
+        **topomap_kwargs(info),
     )  # fmt: skip
     ps.add_ersp_colorbar(
         fig, im, None, vlim, label=CONTRAST_CBAR_LABEL, high="double stance > swing",

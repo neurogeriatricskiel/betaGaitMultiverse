@@ -13,7 +13,7 @@ from matplotlib.gridspec import SubplotSpec
 from src import plot_style as ps
 from src.config import PIPELINE_TFR_FMAX, ROI_CENTER_CH, TFR_FMIN, TFR_N_POINTS
 from src.ersp import BETA_FMAX, BETA_FMIN, phase_split_indices
-from src.spatial_filter import TOPOMAP_SPHERE, apply_linear_roi, linear_roi_weights
+from src.spatial_filter import apply_linear_roi, linear_roi_weights, topomap_kwargs
 
 FREQS = np.arange(TFR_FMIN, int(PIPELINE_TFR_FMAX) + 1)
 BETA_MASK = (FREQS >= BETA_FMIN) & (FREQS <= BETA_FMAX)
@@ -109,7 +109,7 @@ def draw_topographies(
             cmap=ps.CMAP,
             vlim=(-vlim, vlim),
             contours=4,
-            sphere=TOPOMAP_SPHERE,
+            **topomap_kwargs(info_ref),
         )
         ax.set_title(title, fontsize=ps.FS_LABEL)
     return im

@@ -30,7 +30,7 @@ import numpy as np
 from src import plot_style as ps
 from src.config import DATASET, DIR_SUPPLEMENTARY, ROI_CENTER_CH, SUBJECTS
 from src.paths import get_dataset_dirs
-from src.spatial_filter import TOPOMAP_SPHERE, linear_roi_weights
+from src.spatial_filter import linear_roi_weights, topomap_kwargs
 
 
 def first_clean_info(subjects: list[str], clean_dir: Path) -> tuple[str, mne.Info]:
@@ -83,7 +83,7 @@ def main() -> None:
         cmap=ps.WEIGHT_CMAP,
         vlim=(0, weights.max()),
         contours=4,
-        sphere=TOPOMAP_SPHERE,
+        **topomap_kwargs(raw_info),
     )
     # n counts channels here: the weights are the same for every subject.
     ps.add_header(

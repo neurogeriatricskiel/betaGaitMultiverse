@@ -24,26 +24,60 @@ import numpy as np
 
 from src.config import ROI_CENTER_CH
 
-# mne.viz.plot_topomap's projection sphere, made explicit rather than
-# left to sphere='auto'/'eeglab'. This montage's fiducials (LPA/RPA/
-# Nasion) sit exactly at z=0 in this coordinate frame, i.e. (0, 0, 0) IS
-# MNE/Neuromag's own head-frame origin here -- not a custom value. But
-# the electrode cloud is a realistic (non-spherical) head shape: ear-
-# level channels sit at radius ~0.09-0.093 from that origin while vertex
-# channels (Cz, CPz, Fz...) sit out at ~0.14. Least-squares sphere fits
-# ('auto') and horizon fits ('eeglab') both try to fit ONE sphere to that
-# whole elongated cloud and get dragged upward (center z~+0.04) by the
-# many far-out superior channels -- confirmed by comparing sensor-only
-# renders under 'auto'/'eeglab' (electrodes bunch inward, well short of
-# the head outline) vs this origin sphere (electrodes fill the outline
-# uniformly, matching known landmarks: Cz central, Fz anterior, Oz
-# posterior, T7/T8 lateral). 0.095 m is the nominal adult head radius
-# already used when these positions were built (HEAD_RADIUS_M in
-# src/pipeline_steps.py). This is a display/projection choice only; it
-# does not touch channel positions, ROI weights (linear_roi_weights
-# below uses raw 3D distances, no sphere), or any ERSP/statistical
-# computation.
-TOPOMAP_SPHERE = (0.0, 0.0, 0.0, 0.095)
+# Projection sphere for mne.viz.plot_topomap (display only; channel
+# positions, ROI weights and every ERSP/statistical value use the 3-D
+# positions and never this sphere). The geometry diagnostic is archived outside
+# the repository.
+# The sphere is centred under Cz (x, y of Cz) at the head-frame z = 0 with
+# the nominal head radius 0.095 m (HEAD_RADIUS_M in src/pipeline_steps.py).
+# - Overground (electrodes.tsv on a sphere of 0.095 m around the origin):
+#   Cz sits at (0, 0), so this equals the previous (0, 0, 0, 0.095).
+# - Treadmill (standard_1005 template): the head-frame origin lies between
+#   the ears, 2.8 cm behind Cz, so the origin sphere put Fpz at 1.08 R and
+#   Oz at 0.65 R. Centred under Cz, Fpz is at 0.80 R and Oz at 0.90 R; only
+#   the mastoids M1/M2 (below the equator) project outside the circle.
+# Fitted spheres ('auto', 'eeglab') put the Fp/AF row outside the circle
+# for the template (Fpz 1.13 / 1.15 R).
+TOPOMAP_HEAD_RADIUS = 0.095
+# Channels left out when sizing the colour mask (mastoid reference sites):
+# the mask is the head circle unless other channels lie outside it.
+TOPOMAP_MASK_EXCLUDE = ("M1", "M2", "A1", "A2")
+
+
+def topomap_sphere(info: mne.Info, center_ch: str = ROI_CENTER_CH) -> np.ndarray:
+    """Projection sphere for plot_topomap: (x_Cz, y_Cz, 0, 0.095 m)."""
+    x, y = info["chs"][info["ch_names"].index(center_ch)]["loc"][:2]
+    return np.array([x, y, 0.0, TOPOMAP_HEAD_RADIUS])
+
+
+def topomap_outlines(info: mne.Info, sphere: np.ndarray) -> dict:
+    """Head, nose and ears for ``sphere``, with the colour mask centred on it.
+
+    MNE 1.11 (``_make_head_outlines``) sizes the mask from the channel
+    distances to (0, 0), not to the sphere centre, so an off-origin sphere
+    enlarges and shifts the coloured disc. Here the mask is a circle around
+    the sphere centre that reaches the outermost channel (mastoids excluded),
+    and never less than the head circle.
+    """
+    from mne.channels.layout import _find_topomap_coords
+    from mne.viz.topomap import _make_head_outlines
+
+    sphere = np.asarray(sphere, float)
+    picks = [i for i, n in enumerate(info["ch_names"]) if n not in TOPOMAP_MASK_EXCLUDE]
+    xy = _find_topomap_coords(info, picks=picks, sphere=sphere) - sphere[:2]
+    scale = max(1.0, float(np.hypot(*xy.T).max()) * 1.01 / sphere[3])
+    out = _make_head_outlines(sphere, np.zeros((1, 2)), "head", (0.0, 0.0))
+    hx, hy = out["head"]
+    out["mask_pos"] = (sphere[0] + scale * (hx - sphere[0]), sphere[1] + scale * (hy - sphere[1]))
+    out["clip_radius"] = (sphere[3] * scale,) * 2
+    out["clip_origin"] = (sphere[0], sphere[1])
+    return out
+
+
+def topomap_kwargs(info: mne.Info) -> dict:
+    """sphere, outlines and extrapolate for mne.viz.plot_topomap; one sphere throughout."""
+    sphere = topomap_sphere(info)
+    return dict(sphere=sphere, outlines=topomap_outlines(info, sphere), extrapolate="head")
 
 
 def linear_roi_weights(
@@ -189,7 +223,7 @@ def plot_weight_topography(
         cmap="Reds",
         vlim=(0, weights.max()),
         contours=4,
-        sphere=TOPOMAP_SPHERE,
+        **topomap_kwargs(info),
     )
     ax.set_title(
         f"sub-{subject}  Linear ROI weights\ncenter={center_ch}",
