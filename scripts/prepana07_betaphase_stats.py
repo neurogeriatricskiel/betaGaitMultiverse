@@ -20,6 +20,7 @@ Run
     BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana07_betaphase_stats.py
 """
 
+from src import apa
 from src.config import DATASET, DIR_QC, SUBJECTS
 from src.ersp import BETA_FMAX, BETA_FMIN
 from src.paths import get_dataset_dirs
@@ -63,6 +64,8 @@ def format_summary(rows: list[tuple[str, float, float]]) -> str:
         f"  t({n - 1}) = {test['t']:.3f}   p = {test['p']:.4g}",
         f"  mean diff = {test['mean_diff']:+.3f} dB",
         f"  subjects with double_stance > swing: {test['n_ds_gt_swing']}/{n}",
+        f"  APA: {apa.format_test(test['t'], n - 1, test['p'])}, "
+        f"{apa.format_mean(test['mean_diff'])}",
     ]
     return "\n".join(lines)
 

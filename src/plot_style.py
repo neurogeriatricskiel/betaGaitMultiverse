@@ -199,7 +199,7 @@ def scale_note(vlim: float, zero: str = "0 dB") -> str:
 
 
 def format_p(p: float) -> str:
-    """Return a p value as figure text: "p < 0.001" below 0.001, else three significant digits.
+    """Return a p value as figure text in APA format (`src.apa.format_p_text`).
 
     Parameters
     ----------
@@ -209,9 +209,11 @@ def format_p(p: float) -> str:
     Returns
     -------
     str
-        Text such as "p = 0.0123" or "p < 0.001".
+        Text such as "p = .012" or "p < .001".
     """
-    return "p < 0.001" if p < 0.001 else f"p = {p:.3g}"
+    from src.apa import format_p_text
+
+    return format_p_text(p)
 
 
 def heatmap_topo_note(vlim: float, topo_vlim: float) -> str:
@@ -477,7 +479,10 @@ def phase_bars(anchors: Sequence[float]) -> list[tuple[float, float, str, str]]:
     Returns
     -------
     list of (float, float, str, str)
-        Left edge, width, colour and label of each phase.
+        Left edge, width, colour and label of each phase. DS = double
+        stance; LLS = left leg swing (LTO to LHS, right limb in single
+        support); RLS = right leg swing (RTO to the next RHS, left limb in
+        single support).
     """
     a_lto, a_lhs, a_rto = anchors
     return [

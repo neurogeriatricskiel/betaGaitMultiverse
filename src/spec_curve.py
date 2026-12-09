@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 from scipy.interpolate import make_interp_spline
 
+from src import apa
 from src import plot_style as ps
 from src.config import ALPHA
 from src.ersp import BETA_FMAX, BETA_FMIN
@@ -107,8 +108,12 @@ def draw_estimates(ax: plt.Axes, table: pd.DataFrame, ylim: tuple[float, float])
     label = f"{CI_LEVEL}% CI (t-based, smoothed between universes)"
     legend = [mpatches.Patch(facecolor="grey", alpha=BAND_ALPHA, linewidth=0, label=label)]
     for show, color, text in (
-        (significant.any(), SIG_COLOR, f"p < {ALPHA}, one-sample t-test vs 0, uncorrected"),
-        ((~significant).any(), "black", f"p >= {ALPHA}, uncorrected"),
+        (
+            significant.any(),
+            SIG_COLOR,
+            f"p < {apa.format_alpha(ALPHA)}, one-sample t-test vs 0, uncorrected",
+        ),
+        ((~significant).any(), "black", f"p ≥ {apa.format_alpha(ALPHA)}, uncorrected"),
     ):
         if show:
             marker = mlines.Line2D([], [], linestyle="None", marker="o", color=color, label=text)
