@@ -30,7 +30,7 @@ from src.qc import ica_flag, log_qc
 from src.resume import stage_already_done
 from src.stage_runner import run_for_subjects, subjects_from_command_line
 
-# Overground only: the source study's eye/muscle rule (see prepana02).
+# Overground only: the overground reference IC rule (see prepana02).
 ARTIFACT_RULE_FN = select_ics_jacobsen_paper_rule if DATASET == "jacobsen" else None
 
 

@@ -82,17 +82,18 @@ def load_reference_anchors(ersp_dir: Path) -> tuple[float, ...]:
 
     Computed group-median (via load_group_anchors above) UNLESS the
     active dataset defines a fixed override, src.config.
-    REFERENCE_WARP_ANCHORS_PCT (currently: Jacobsen only, paper's fixed
-    warp latencies gait_event_newLat=[1,18,50,68,100] expressed as
-    (A_lto, A_lhs, A_rto)=(18.0, 50.0, 68.0) -- see config_jacobsen.py).
+    REFERENCE_WARP_ANCHORS_PCT (currently: Jacobsen only, fixed anchors
+    (A_lto, A_lhs, A_rto) = (18.0, 50.0, 68.0); not stated in Jacobsen et
+    al. (2022), whose double-support windows are about 0-15 % and
+    50-65 % -- see config_jacobsen.py).
 
     The multiverse (src.multiverse_pipeline.run_subject_multiverse) calls
     load_group_anchors() directly, NOT this function, and so is
     unaffected by this override for either dataset -- its own 27
     universes keep using computed, data-derived anchors identically for
     stepUpAms and Jacobsen. This function exists so the Jacobsen
-    reference pipeline's imposed-not-data-derived warp (a deliberate
-    paper-fidelity deviation from the multiverse's methodology) can never
+    reference pipeline's fixed, not data-derived warp (a deliberate
+    deviation from the multiverse's methodology) can never
     leak into the shared frozen-anchors file the multiverse also reads.
 
     Parameters
@@ -112,7 +113,10 @@ def load_reference_anchors(ersp_dir: Path) -> tuple[float, ...]:
     # untouched and always falls through to load_group_anchors below).
     fixed = getattr(config, "REFERENCE_WARP_ANCHORS_PCT", None)
     if fixed is not None:
-        print(f"  Reference warp anchors: FIXED (paper-imposed, not data-derived) = {fixed}")
+        print(
+            f"  Reference warp anchors {fixed}: fixed anchors; not stated in Jacobsen et al. "
+            "(2022), whose double-support windows are about 0-15 % and 50-65 %"
+        )
         return tuple(fixed)
     return load_group_anchors(ersp_dir)
 

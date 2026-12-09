@@ -36,7 +36,11 @@ from src.paths import get_dataset_dirs
 from src.reference_stats import paired_test, phase_beta_values
 
 CLASSES = ["brain", "muscle", "eye", "heart", "line_noise", "channel_noise", "other"]
-RULE = "jacobsen paper eye/muscle > 0.9" if DATASET == "jacobsen" else ICLABEL_RULE
+RULE = (
+    "eye > 0.9 (Jacobsen 2022) or muscle > 0.9 (= liberal)"
+    if DATASET == "jacobsen"
+    else ICLABEL_RULE
+)
 
 
 def excluded(probs: np.ndarray) -> list[int]:

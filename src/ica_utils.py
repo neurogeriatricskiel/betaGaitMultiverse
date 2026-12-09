@@ -211,14 +211,16 @@ def select_ics_by_rule(probs: np.ndarray, rule: str) -> list[int]:
 
 def select_ics_jacobsen_paper_rule(probs: np.ndarray) -> list[int]:
     """
-    Select ICs to exclude with Jacobsen et al.'s paper-exact ICLabel rule.
+    Select ICs to exclude with the overground reference ICLabel rule.
 
-    Exclude a component if P(eye) > 0.9 OR P(muscle) > 0.9.
+    Exclude a component if P(eye) > 0.9 (as in Jacobsen et al. 2022) or
+    P(muscle) > 0.9 (muscle criterion as in Jacobsen et al. 2020's list;
+    origin in our code undocumented; = multiverse 'liberal').
 
     Deliberately a standalone function, NOT a branch of
     select_ics_by_rule() above and NOT wired through iclabel_rule/
-    ICLABEL_RULE -- this is the Jacobsen reference pipeline's own paper-
-    fidelity rule, kept decoupled from the multiverse's shared
+    ICLABEL_RULE -- this is the overground reference pipeline's own
+    rule, kept decoupled from the multiverse's shared
     "conservative"/"balanced"/"liberal" vocabulary (whose "liberal"
     branch happens to compute the same threshold today, but the two are
     intentionally not the same code path, so a future change to one

@@ -203,4 +203,10 @@ def parameters_used() -> dict:
             snap[name] = json.loads(json.dumps(val, default=repo_relative))
         except (TypeError, ValueError):
             snap[name] = repr(val)
+    if config.DATASET == "jacobsen":
+        # prepana03 applies select_ics_jacobsen_paper_rule here, not ICLABEL_RULE
+        thr = config.ICLABEL_P_ARTIFACT_LIBERAL
+        snap["ICLABEL_RULE"] = (
+            f"jacobsen_paper_eye_muscle (exclude P(eye) > {thr:g} or P(muscle) > {thr:g})"
+        )
     return snap

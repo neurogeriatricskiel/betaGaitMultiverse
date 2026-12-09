@@ -483,8 +483,9 @@ def fit_ica(
         directly on `raw`, unchanged behaviour.
     artifact_rule_fn : callable(probs) -> list[int], optional
         If given, used instead of src.ica_utils.select_ics_by_rule for
-        component exclusion (see label_and_mark_ica) -- e.g. Jacobsen's
-        paper-exact P(eye)>0.9 OR P(muscle)>0.9 artifact rule, kept
+        component exclusion (see label_and_mark_ica) -- e.g. the overground
+        reference rule P(eye) > 0.9 (as in Jacobsen et al. 2022) or
+        P(muscle) > 0.9 (origin in our code undocumented), kept
         deliberately decoupled from the multiverse's shared iclabel_rule
         vocabulary.
 

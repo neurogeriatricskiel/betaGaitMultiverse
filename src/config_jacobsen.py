@@ -131,9 +131,11 @@ BASELINE_END_VALUE = "end_standing"
 #                                     (slow drift removed for a more
 #                                     stable decomposition; final data
 #                                     keeps the gentler analysis filter).
-#   REFERENCE_WARP_ANCHORS_PCT    -- paper's FIXED warp latencies
-#                                     (gait_event_newLat=[1,18,50,68,100],
-#                                     expressed here as the (A_lto, A_lhs,
+#   REFERENCE_WARP_ANCHORS_PCT    -- fixed anchors; not stated in
+#                                     Jacobsen et al. (2022), whose
+#                                     double-support windows are about
+#                                     0-15 % and 50-65 %. Expressed
+#                                     here as the (A_lto, A_lhs,
 #                                     A_rto) percent-of-cycle anchors
 #                                     warp_cycle_to_grid()/
 #                                     phase_split_indices() already take --

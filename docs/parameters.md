@@ -21,14 +21,14 @@ Values come from `src/config.py`, `src/config_stepup.py` (treadmill) and
 | ICA | Extended Infomax, 0.99 variance, seed 42 | Extended Infomax, 0.99 variance, seed 42 | M2.4 |
 | ICA fitted on | analysis data | 2 Hz high-passed copy | M2.4 |
 | AutoReject | 2 s epochs, n_interpolate [1, 2, 4], seed 42, min 20 clean | 2 s epochs, n_interpolate [1, 2, 4], seed 42, min 20 clean | M2.4 |
-| IC rule, reference | balanced | eye/muscle P > 0.9 (= liberal) | M2.4 |
+| IC rule, reference | balanced | P(eye) > 0.9 (as in Jacobsen et al. 2022) or P(muscle) > 0.9 (muscle criterion as in Jacobsen et al. 2020's list; origin in our code undocumented; = multiverse 'liberal') | M2.4 |
 | Amplitude rejection (uV) | 350 | 350 | M2.5 |
 | Baseline | STAND recording | start_standing - end_standing | M2.5 |
 | Baseline end trim (s) | 2.0 | 2.0 | M2.5 |
 | Cycle duration (s) | 0.8-2 | 0.8-2 | M2.2 |
 | Warp anchors, reference | frozen group medians (load_group_anchors) | fixed 18/50/68 % | M2.5 |
 | Warp anchors, multiverse | frozen group medians (load_group_anchors) | frozen group medians (load_group_anchors) | M2.5 |
-| TFR | Morlet, n_cycles = f/2, 5% edge crop, 101 points | Morlet, n_cycles = f/2, 5% edge crop, 101 points | M2.5 |
+| TFR | Morlet, n_cycles = f/2, continuous segment (+/- 3 s), cut per cycle, 101 points | Morlet, n_cycles = f/2, continuous segment (+/- 3 s), cut per cycle, 101 points | M2.5 |
 | TFR range, reference (Hz) | 8-60 | 8-60 | M2.5 |
 | TFR range, multiverse (Hz) | 8-40 | 8-40 | M2.5 |
 | ROI | linear, centred on Cz | linear, centred on Cz | M2.6 |

@@ -357,7 +357,9 @@ def parameter_rows() -> list[tuple]:
         (
             "IC rule, reference",
             ICLABEL_RULE,
-            f"eye/muscle P > {ICLABEL_P_ARTIFACT_LIBERAL} (= liberal)",
+            f"P(eye) > {ICLABEL_P_ARTIFACT_LIBERAL} (as in Jacobsen et al. 2022) or P(muscle) > "
+            f"{ICLABEL_P_ARTIFACT_LIBERAL} (muscle criterion as in Jacobsen et al. 2020's list; "
+            "origin in our code undocumented; = multiverse 'liberal')",
             "M2.4",
         ),
         ("Amplitude rejection (uV)", *both(f"{AMP_THRESH * 1e6:g}"), "M2.5"),

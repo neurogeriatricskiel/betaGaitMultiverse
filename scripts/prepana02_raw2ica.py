@@ -46,8 +46,9 @@ from src.stage_runner import run_for_subjects, subjects_from_command_line
 # applied back to the analysis data. None for treadmill.
 ICA_FIT_HIGHPASS = getattr(config, "REFERENCE_ICA_FIT_HIGHPASS_HZ", None)
 
-# Overground only: the source study's ICLabel rule, P(eye) > 0.9 or
-# P(muscle) > 0.9 (the same operation as the multiverse "liberal" rule).
+# Overground only: IC rule P(eye) > 0.9 (as in Jacobsen et al. 2022) or
+# P(muscle) > 0.9 (muscle criterion as in Jacobsen et al. 2020's list; origin
+# in our code undocumented; = multiverse 'liberal').
 ARTIFACT_RULE_FN = select_ics_jacobsen_paper_rule if DATASET == "jacobsen" else None
 
 
