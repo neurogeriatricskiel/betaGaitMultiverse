@@ -469,7 +469,7 @@ function renderFooter() {
   const f = ds => { const U = DATA[ds].universes, ms = U.map(u => u.mean_db), ts = U.map(u => u.t);
     return `${DATA[ds].label} (<i>n</i> = ${U[0].n}): group means <i>M</i> = ${num2(Math.min(...ms))} to ${num2(Math.max(...ms))} dB, <i>t</i>(${U[0].df}) = ${num2(Math.min(...ts))} to ${num2(Math.max(...ts))}; ${esc(DATA[ds].cohort)}.`; };
   document.getElementById("footer").innerHTML =
-    `<p>Datasets: treadmill walking (stepUpAms); overground walking (OpenNeuro ds003039). Group-level values only.</p>
+    `<p>Datasets: treadmill walking (StepuP); overground walking (OpenNeuro ds003039). Group-level values only.</p>
      <p>${f("stepup")}</p><p>${f("jacobsen")}</p>
      <p>Statistics: uncorrected one-sample <i>t</i>-tests of the per-participant DS &minus; swing contrast against 0, one per universe (treadmill <i>n</i> = 15, overground <i>n</i> = 14). Numbers in APA format: <i>M</i> and <i>t</i> to two decimals, <i>p</i> to three decimals without a leading zero (<i>p</i> &lt; .001 below .001).</p>
      <p>Heatmaps: channel Cz, group-mean ERSP or GPM, 8-40 Hz grid (1 Hz rows), 101 gait-cycle bins, all 27 universes (recomputed from
@@ -486,7 +486,8 @@ function renderFooter() {
      <p>Gait events: RHS right heel strike, LTO left toe-off, LHS left heel strike, RTO right toe-off. Double stance = RHS to LTO and
      LHS to RTO; swing = LTO to LHS and RTO to RHS. Phase-strip labels as in the manuscript figures: DS (double stance), LLS (left leg swing, LTO to LHS; right limb in
      single support) and RLS (right leg swing, RTO to the next RHS; left limb in single support).</p>
-     <p>Archive DOI: [to be added]</p><p>Code repository: [repository URL to be added]</p>
+     <p>Archive DOI: [to be added]</p><p>Code repository: <a href="https://github.com/neurogeriatricskiel/betaGaitMultiverse">https://github.com/neurogeriatricskiel/betaGaitMultiverse</a></p>
+     <p>This page online: <a href="https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html">https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html</a></p>
      <div class="refs"><p class="refs-h">References</p>
      <p class="ref">Burkhardt, M., &amp; Gießing, C. (2026). The Comet Toolbox: Improving robustness in network neuroscience through multiverse analysis. <i>Imaging Neuroscience</i>, <i>4</i>, IMAG.a.1122. <a href="https://doi.org/10.1162/imag.a.1122">https://doi.org/10.1162/imag.a.1122</a></p>
      <p class="ref">Jacobsen, N. S. J., Blum, S., Scanlon, J. E. M., Witt, K., &amp; Debener, S. (2022). Mobile electroencephalography captures differences of walking over even and uneven terrain but not of single and dual-task gait. <i>Frontiers in Sports and Active Living</i>, <i>4</i>, 945341. <a href="https://doi.org/10.3389/fspor.2022.945341">https://doi.org/10.3389/fspor.2022.945341</a></p>

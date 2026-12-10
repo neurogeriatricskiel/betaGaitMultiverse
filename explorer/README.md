@@ -4,6 +4,9 @@
 access. Open it in any browser. It shows the 27 preprocessing universes (high-pass × ASR × ICLabel
 rule) of both datasets at the group level.
 
+[Interactive multiverse explorer (opens in the browser)](https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html)
+(GitHub Pages, branch `main`, root; [source file](multiverse_explorer.html)).
+
 ## What is shown
 
 - **Headline per universe:** Cz-ROI (linear distance weights) beta (13–30 Hz) ERSP, double stance − swing, dB, as a group mean.
@@ -48,8 +51,8 @@ python explorer/build/build_explorer.py
 
 This runs `assemble_v2.py` (the v1 template in `build.py` + bundles + export) and then `restyle.py`
 (styles and the References footer), and prints the SHA-256 of the page and of its embedded DATA
-line. On 2026-12-10, after the StepuP protocol reference was added, the page SHA-256 is
-7b2ecde8…; the DATA line (68cfedff…) is unchanged by the References footer and its updates.
+line. On 2026-12-10, after the code-repository and live-page links were added, the page SHA-256 is
+89f0af5a…; the DATA line (68cfedff…) is unchanged by the References footer and its updates.
 
 ### What needs the local caches
 
@@ -73,7 +76,7 @@ the index map stays local and the arrays are never distributed. The original run
 - **p rule:** "< .001" if and only if the stored *p* < .001, otherwise three decimals: 54/54.
 - **Rendering:** heatmap and topography drawn for every universe (54/54).
 - **Anonymity** (`build/anon.py`, page + every file in `data/`): 0 hits.
-  - Searched: literal "sub-", treadmill and overground participant-ID formats, drive-letter and home paths, the machine and user names, dates and times, e-mail addresses, URLs other than doi.org links, file extensions.
+  - Searched: literal "sub-", treadmill and overground participant-ID formats, drive-letter and home paths, the machine and user names, dates and times, e-mail addresses, URLs other than doi.org links, the code repository and this page's GitHub Pages address, file extensions.
   - Cited authors' names are allowed only inside the References footer.
   - Structure check of the bundles: passed (universe entries hold only u, hp, asr, ic, n, df, mean_db, t, p, ci).
 - **Recompute controls:**
@@ -90,3 +93,4 @@ the index map stays local and the arrays are never distributed. The original run
 - **Topography positions** use the figures' display sphere (only the 64 treadmill channel positions changed; every number unchanged).
 - **References footer** added (2026-12-09); DATA line unchanged.
 - **StepuP protocol reference** and data-access line added, all references in uniform APA 7 (2026-12-10); DATA line unchanged.
+- **Code repository and live-page links** in the footer; footer names the treadmill dataset StepuP (2026-12-10); DATA line unchanged.

@@ -5,7 +5,9 @@
 - **Code:** `src/`, `scripts/`, `supplementary/` (scripts), `explorer/build/`, `tests/`.
 - **Group results:** `results/<ds>/` (reference statistic, per-universe table, cohorts, parameters
   used, zoom-figure cache, frozen gait-event anchors), `figures/`, the group outputs in
-  `supplementary/*/results/`, and the explorer page with its group-level data (`explorer/`).
+  `supplementary/*/results/`, and the explorer page with its group-level data (`explorer/`;
+  [interactive multiverse explorer (opens in the browser)](https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html),
+  [source file](../explorer/multiverse_explorer.html)).
 - **Configuration and environment:** `src/config*.py`, `docs/parameters.md` (generated),
   `pyproject.toml`, `uv.lock`, `docs/environment_used.txt`.
 

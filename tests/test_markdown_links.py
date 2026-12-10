@@ -59,6 +59,19 @@ def test_every_distributed_folder_has_a_readme():
     assert not missing, missing
 
 
+PAGES_URL = (
+    "https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html"
+)
+SOURCE = "explorer/multiverse_explorer.html"
+
+
 def test_readme_links_the_explorer():
+    """Main README: the live page (GitHub Pages) and the repository source file, which exists."""
     text = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "](explorer/multiverse_explorer.html)" in text
+    assert f"]({PAGES_URL})" in text
+    assert f"]({SOURCE})" in text
+    assert SOURCE in distributed_files()
+
+
+def test_pages_served_without_jekyll():
+    assert ".nojekyll" in distributed_files()

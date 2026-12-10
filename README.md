@@ -13,7 +13,8 @@ t(13) = 3.51 (n = 14 independent recordings); 27 / 27 universes p < .05 in
 each dataset.
 
 An interactive page shows all 27 universes of both datasets at the group level:
-[`explorer/multiverse_explorer.html`](explorer/multiverse_explorer.html) (see `explorer/README.md`).
+[Interactive multiverse explorer (opens in the browser)](https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html)
+([source file](explorer/multiverse_explorer.html); see [`explorer/README.md`](explorer/README.md)).
 
 ## Datasets
 
@@ -126,7 +127,7 @@ Every folder has a README.md.
 | [`figures/`](figures/) | Main-text figures and the multiverse Sankey; the README holds the captions and figure -> script -> data |
 | [`results/`](results/) | Group-level results per dataset: [`stepup/`](results/stepup/), [`jacobsen/`](results/jacobsen/) |
 | [`supplementary/`](supplementary/) | Supplementary analyses: [`qc/`](supplementary/qc/), [`gedai/`](supplementary/gedai/), [`sensitivity/<topic>/`](supplementary/sensitivity/), [`legacy_per_cycle/`](supplementary/legacy_per_cycle/) |
-| [`explorer/`](explorer/) | Interactive multiverse page [`multiverse_explorer.html`](explorer/multiverse_explorer.html), its group-level [`data/`](explorer/data/) and [`build/`](explorer/build/) scripts |
+| [`explorer/`](explorer/) | Interactive multiverse page ([opens in the browser](https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html); [source file](explorer/multiverse_explorer.html)), its group-level [`data/`](explorer/data/) and [`build/`](explorer/build/) scripts |
 | [`docs/`](docs/) | Decisions, parameters, cohorts, reproducibility guide, environment, [`literature/`](docs/literature/) |
 | [`tests/`](tests/) | pytest |
 
@@ -406,14 +407,6 @@ Ruff rules E, F, I, B, UP, N and D (numpy docstrings) are enabled. `tests/README
 ## Open items
 
 - `LICENSE` is a placeholder; `CITATION.cff` has placeholders for title, authors, version, archive DOI and licence.
-
-## How to cite
-
-See `CITATION.cff`. Please cite the source study, the dataset and the treadmill protocol as well:
-
-- Jacobsen, N. S. J., Blum, S., Scanlon, J. E. M., Witt, K., & Debener, S. (2022). Mobile electroencephalography captures differences of walking over even and uneven terrain but not of single and dual-task gait. *Frontiers in Sports and Active Living*, *4*, 945341. https://doi.org/10.3389/fspor.2022.945341
-- Jacobsen, N., Blum, S., Witt, K., Debener, S., & Scanlon, J. (2025). *Free walking study* (Version 1.0.2) [Data set]. OpenNeuro. https://doi.org/10.18112/openneuro.ds003039.v1.0.2
-- van Leeuwen, A. M., Welzel, J., D’Ascanio, I., Lang, C., Vinod, V., Görrisen, P., Geritz, J., Hansen, C., Gazit, E., Tov, S. S., Prusak, R., Casadei, I., Contri, A., Tampellini, F., Pellicciari, L., Lopane, G., Buonaura, G. C., Palmerini, L., Zahid, N., . . . van Dieën, J. H. (2026). Steps against the burden of Parkinson's disease (StepuP): Protocol of a randomized controlled trial elucidating the biomechanical and neurophysiological mechanisms of a speed dependent treadmill training intervention. *PLOS ONE*, *21*(6), e0348957. https://doi.org/10.1371/journal.pone.0348957
 
 ## References
 

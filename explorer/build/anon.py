@@ -30,7 +30,10 @@ regex = {
     "drive-letter path": r"(?<![A-Za-z])[A-Za-z]:[\\/]",  # one letter only: not "https:/"
     "date or timestamp": r"\b(?:19|20)\d\d-[01]\d-[0-3]\d\b|\b[0-2]\d:[0-5]\d:[0-5]\d\b",
     "email address": r"[\w.+-]+@[\w-]+\.[\w.]+",
-    "URL other than a doi.org link": r"https?://(?!doi\.org/)",
+    # allowed: doi.org links, the code repository and this page's GitHub Pages address
+    "URL other than a doi.org link, the code repository or the live page":
+        r"https?://(?!doi\.org/|github\.com/neurogeriatricskiel/betaGaitMultiverse[\"<]"
+        r"|neurogeriatricskiel\.github\.io/betaGaitMultiverse/explorer/multiverse_explorer\.html[\"<])",
 }
 # Cited authors (References block of the page footer only); anywhere else they count as hits.
 CITED = ["Burkhardt", "Gießing", "Giessing", "Jacobsen", "Blum", "Scanlon", "Witt", "Debener", "Steegen",
