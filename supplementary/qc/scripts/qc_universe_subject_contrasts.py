@@ -14,13 +14,13 @@ Purpose
     the specification curve uses the primary cohort ("dedup_diffs").
 Inputs
     results/multiverse/<ds>/comet/results/multiverse_results.pkl (read-only)
-    results/pipeline/jacobsen/qc/jacobsen_duplicate_recordings.txt (primary cohort)
+    src/config_jacobsen.py COHORT_PRIMARY (primary cohort)
 Outputs
-    results/multiverse/<ds>/outputs/<ds>_universe_subject_contrasts.tsv
+    archive/participant_level/<ds>/<ds>_universe_subject_contrasts.tsv
 Manuscript
     Supplementary data behind the specification curves.
-Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/qc/qc_universe_subject_contrasts.py
+Run (BETAGAIT_DATASET=<stepup|jacobsen> selects the dataset)
+    python supplementary/qc/scripts/qc_universe_subject_contrasts.py
 """
 
 from pathlib import Path
@@ -31,8 +31,7 @@ import pandas as pd
 from src.config import (
     DATASET,
     DIR_MULTIVERSE_COMET,
-    DIR_MULTIVERSE_OUTPUTS,
-    DIR_QC,
+    DIR_PARTICIPANT,
     MULTIVERSE_SUBJECTS,
 )
 from src.multiverse_results import (
@@ -97,13 +96,13 @@ def main() -> None:
     """Write the table and check it reproduces the specification-curve statistics."""
     results = load_combined_results(DIR_MULTIVERSE_COMET)
     speccurve_cohort = (
-        set(load_primary_cohort(DIR_QC)) if DATASET == "jacobsen" else set(MULTIVERSE_SUBJECTS)
+        set(load_primary_cohort()) if DATASET == "jacobsen" else set(MULTIVERSE_SUBJECTS)
     )
     table = pd.DataFrame(
         [r for key, data in results.items() for r in universe_rows(key, data, speccurve_cohort)]
     ).sort_values(["universe", "subject"], kind="stable")
 
-    out = Path(DIR_MULTIVERSE_OUTPUTS) / f"{DATASET}_universe_subject_contrasts.tsv"
+    out = Path(DIR_PARTICIPANT) / f"{DATASET}_universe_subject_contrasts.tsv"
     table.to_csv(out, sep="\t", index=False, lineterminator="\n")  # full float precision
     print(f"  Saved -> {out}  ({out.stat().st_size:,} bytes, {len(table)} rows)")
 

@@ -1,19 +1,19 @@
 """
-main_script_multiverse.py -- run the multiverse (mulana01-03) for the active dataset.
+run_multiverse.py -- run the multiverse (stages 10-12) for the active dataset.
 
 Purpose
     Runs in sequence, each in its own Python process:
-      1. mulana01_create_multiverse.py   -- create the 27 universe scripts
-      2. mulana02_run_multiverse.py      -- run all universes
-      3. mulana03_visualize_multiverse.py -- specification curve
-    mulana04 (zoom figure) is run separately. mulana01 refuses to delete
+      1. 10_create_multiverse.py   -- create the 27 universe scripts
+      2. 11_run_multiverse.py      -- run all universes
+      3. 12_speccurve.py -- specification curve
+    13_zoom_universes (zoom figure) is run separately. 10_create_multiverse refuses to delete
     existing results; pass --force to this script to start over.
 Inputs / outputs
-    See each mulana script.
+    See each stage script.
 Manuscript
     Methods 2.7 (multiverse).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/main_script_multiverse.py [--force]
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/run_multiverse.py [--force]
 """
 
 import subprocess
@@ -23,14 +23,14 @@ import time
 from src.config import DIR_SCRIPTS
 
 STAGES = [
-    (1, "mulana01_create_multiverse.py", "clear state + create universes"),
-    (2, "mulana02_run_multiverse.py", "run all universes"),
-    (3, "mulana03_visualize_multiverse.py", "specification curve"),
+    (1, "10_create_multiverse.py", "clear state + create universes"),
+    (2, "11_run_multiverse.py", "run all universes"),
+    (3, "12_speccurve.py", "specification curve"),
 ]
 
 
 def main() -> None:
-    """Run mulana01-03 in order, stopping at the first failing stage."""
+    """Run stages 10-12 in order, stopping at the first failing stage."""
     force = ["--force"] if "--force" in sys.argv[1:] else []
     print("\nbetaGaitMultiverse -- multiverse pipeline")
     results = []

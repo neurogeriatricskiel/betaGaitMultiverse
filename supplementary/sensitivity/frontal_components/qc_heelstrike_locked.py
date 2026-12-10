@@ -11,11 +11,11 @@ Inputs
     datasets/<ds>/d02_prep/sub-*_concat_raw.fif, d03_clean/sub-*_desc-icaClean_concat_raw.fif
     datasets/<ds>/d04_gaitepochs/sub-*_cycles_kept.tsv (heel strikes, s from walk onset)
 Outputs
-    results/pipeline/<ds>/qc/<ds>_heelstrike_locked.txt, .png
+    supplementary/sensitivity/frontal_components/results/<ds>_heelstrike_locked.*
 Manuscript
     Discussion (frontal channels, movement artefact).
-Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/qc/qc_heelstrike_locked.py   (~2 min)
+Run (~2 min; BETAGAIT_DATASET=<stepup|jacobsen> selects the dataset)
+    python supplementary/sensitivity/frontal_components/qc_heelstrike_locked.py
 """
 
 import matplotlib
@@ -24,7 +24,7 @@ import numpy as np
 import pandas as pd
 
 from src import roi_diagnostics as rd
-from src.config import DATASET, DIR_QC
+from src.config import DATASET, DIR_SENS_FRONTAL
 from src.paths import get_dataset_dirs
 from src.roi_figures import draw_heelstrike
 
@@ -73,9 +73,13 @@ def main() -> None:
     ]
     lines += summary_lines(averages, times_ms)
     draw_heelstrike(
-        averages, times_ms, DATASET, len(cohort), DIR_QC / f"{DATASET}_heelstrike_locked.png"
+        averages,
+        times_ms,
+        DATASET,
+        len(cohort),
+        DIR_SENS_FRONTAL / f"{DATASET}_heelstrike_locked.png",
     )
-    (DIR_QC / f"{DATASET}_heelstrike_locked.txt").write_text("\n".join(lines) + "\n")
+    (DIR_SENS_FRONTAL / f"{DATASET}_heelstrike_locked.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 

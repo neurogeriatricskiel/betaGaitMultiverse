@@ -1,5 +1,5 @@
 """
-mulana05_lowpass40_supplement.py -- treadmill multiverse at a 40 Hz vs 60 Hz low-pass (supplement).
+lowpass40_supplement.py -- treadmill multiverse at a 40 Hz vs 60 Hz low-pass (supplement).
 
 Purpose
     The treadmill multiverse was first run with a 40 Hz raw low-pass; the
@@ -17,12 +17,12 @@ Inputs
     results/multiverse/stepup/comet/results/multiverse_results.pkl
     results/multiverse/stepup_40hz_archive/comet/results/multiverse_results.pkl
 Outputs
-    results/supplementary/stepup_multiverse_lowpass40_vs_60.tsv
-    results/supplementary/stepup_speccurve_lowpass40.png
+    supplementary/sensitivity/lowpass40/results/stepup_multiverse_lowpass40_vs_60.tsv
+    supplementary/sensitivity/lowpass40/results/stepup_speccurve_lowpass40.png
 Manuscript
     Supplement (sensitivity of the treadmill multiverse to the low-pass).
 Run
-    python scripts/mulana05_lowpass40_supplement.py   (always treadmill; < 1 min)
+    python supplementary/sensitivity/lowpass40/lowpass40_supplement.py   (always treadmill; < 1 min)
 """
 
 import os
@@ -41,8 +41,8 @@ from src.config import (  # noqa: E402
     DATASET,
     DIR_MULTIVERSE_COMET,
     DIR_MULTIVERSE_LOWPASS40_ARCHIVE,
-    DIR_QC,
-    DIR_SUPPLEMENTARY,
+    DIR_RESULTS_DS,
+    DIR_SENS_LOWPASS40,
     MULTIVERSE_LOWPASS_HZ,
 )
 from src.multiverse_results import load_combined_results, measure_for, universe_table  # noqa: E402
@@ -85,7 +85,7 @@ def check_60hz_matches_current(at60: pd.DataFrame) -> None:
     at60 : pandas.DataFrame
         Output of ``lowpass_table`` for the current (60 Hz) run.
     """
-    qc = pd.read_csv(DIR_QC / f"{DATASET}_multiverse_universes.tsv", sep="\t")
+    qc = pd.read_csv(DIR_RESULTS_DS / f"{DATASET}_multiverse_universes.tsv", sep="\t")
     qc = qc.set_index("universe").sort_index()
     for ours, theirs in (("mean", "mean_db"), ("t", "t"), ("p", "p"), ("n", "n")):
         if not np.allclose(at60[ours], qc[theirs], rtol=0, atol=5e-6):
@@ -110,7 +110,7 @@ def main() -> None:
     for label, table in ((lp60, at60), (lp40, at40)):
         for stat in STATS:
             out[f"{'mean_db' if stat == 'mean' else stat}_lowpass{label}"] = table[stat]
-    tsv = Path(DIR_SUPPLEMENTARY) / f"{DATASET}_multiverse_lowpass40_vs_60.tsv"
+    tsv = Path(DIR_SENS_LOWPASS40) / f"{DATASET}_multiverse_lowpass40_vs_60.tsv"
     out.reset_index().to_csv(tsv, sep="\t", index=False, float_format="%.6g", lineterminator="\n")
     print(f"  Saved -> {tsv}")
     n_counts = {int(k): int(v) for k, v in at40["n"].value_counts().sort_index().items()}
@@ -128,7 +128,7 @@ def main() -> None:
         f"{tfr40.replace('_', '-')} TFR",
         n_label,
         ylim,
-        Path(DIR_SUPPLEMENTARY) / f"{DATASET}_speccurve_lowpass40.png",
+        Path(DIR_SENS_LOWPASS40) / f"{DATASET}_speccurve_lowpass40.png",
     )
 
 

@@ -2,9 +2,9 @@
 qc_averaging_order.py -- ERSP (and overground GPM) under our vs the source order of averaging.
 
 Purpose
-    Ours  : ERSP = mean_k 10*log10(P_k / P_standing)   (prepana05)
+    Ours  : ERSP = mean_k 10*log10(P_k / P_standing)   (06_gaitcycles2tfr)
     Source: ERSP = 20*log10(mean_k |X_k| / mean |X_standing|), |X| = sqrt(P)
-    Recomputes the TFR per cycle exactly as prepana05 (src.averaging_order;
+    Recomputes the TFR per cycle exactly as 06_gaitcycles2tfr (src.averaging_order;
     max |recomputed - stored| per subject is printed), reduces with the
     linear Cz ROI and reports, for the overground FULL and PRIMARY cohorts
     (treadmill: the reference cohort, beta ERSP only):
@@ -15,14 +15,14 @@ Purpose
       sign, and the double stance vs swing t-test per order.
 Inputs
     datasets/<ds>/d03_clean/, d04_gaitepochs/, d05_ersp/
-    results/pipeline/jacobsen/qc/jacobsen_duplicate_recordings.txt (overground cohorts)
+    src/config_jacobsen.py COHORT_* (overground cohorts)
 Outputs
-    results/pipeline/jacobsen/qc/jacobsen_gpm_averaging_order.txt, .npz, .png
-    results/pipeline/<ds>/qc/<ds>_ersp_averaging_order.txt
+    supplementary/sensitivity/averaging_order/results/jacobsen_gpm_averaging_order.*
+    supplementary/sensitivity/averaging_order/results/<ds>_ersp_averaging_order.txt
 Manuscript
     Discussion (ERD level and GPM vs the source study).
 Run
-    python scripts/qc/qc_averaging_order.py [jacobsen|stepup]
+    python supplementary/sensitivity/averaging_order/qc_averaging_order.py [jacobsen|stepup]
     (default overground; ~25 min per dataset, TFR of all cycles)
 """
 
@@ -47,9 +47,10 @@ from src.averaging_order import (  # noqa: E402
     sign_change_lines,
     subject_ersp_orders,
 )
-from src.config import DIR_QC, SUBJECTS, TFR_N_POINTS  # noqa: E402
+from src.config import DIR_SENS_AVERAGING, SUBJECTS, TFR_N_POINTS, participant_dir  # noqa: E402
 from src.ersp import load_reference_anchors, phase_split_indices  # noqa: E402
 from src.gpm import gait_power_modulation  # noqa: E402
+from src.participant_split import write_split  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
 from src.qc import load_cohort_variants  # noqa: E402
 from src.spatial_filter import apply_linear_roi  # noqa: E402
@@ -75,15 +76,16 @@ def subject_views(subject: str, dirs: dict, anchors) -> tuple[tuple, tuple]:
 
 
 def write_text(name: str, lines: list[str]) -> None:
-    """Print the report and write it to the active dataset's QC folder."""
+    """Print the report; write the public copy and the full (participant-level) copy."""
     print("\n" + "\n".join(lines))
-    (DIR_QC / name).write_text("\n".join(lines) + "\n")
+    text = "\n".join(lines) + "\n"
+    write_split(text, DIR_SENS_AVERAGING / name, participant_dir(name.split("_")[0]) / name)
 
 
 def stepup_main() -> None:
     """Treadmill reference cohort (subjects with a stage-5 ERSP): beta ERSP report only."""
     dirs = get_dataset_dirs("stepup")
-    anchors = load_reference_anchors(dirs["ersp"])
+    anchors = load_reference_anchors(dirs["anchors"])
     cohort = [s for s in SUBJECTS if (dirs["ersp"] / f"sub-{s}_ersp_beta.npy").exists()]
     variants = {"REFERENCE": cohort}
     beta = {s: subject_views(s, dirs, anchors)[1] for s in cohort}
@@ -101,8 +103,8 @@ def main() -> None:
         stepup_main()
         return
     dirs = get_dataset_dirs("jacobsen")
-    anchors = load_reference_anchors(dirs["ersp"])
-    variants = load_cohort_variants(DIR_QC)
+    anchors = load_reference_anchors(dirs["anchors"])
+    variants = load_cohort_variants()
     views = {s: subject_views(s, dirs, anchors) for s in variants["FULL"]}
     gpm = {s: v[0] for s, v in views.items()}
     beta = {s: v[1] for s, v in views.items()}
@@ -115,8 +117,10 @@ def main() -> None:
     gpm_beta = {s: tuple(g[BETA_MASK] for g in v) for s, v in gpm.items()}
     gpm_lines += order_contrast_lines(gpm_beta, variants, ("FULL", "PRIMARY"), phase_idx, False)
     write_text("jacobsen_gpm_averaging_order.txt", gpm_lines)
-    np.savez(DIR_QC / "jacobsen_gpm_averaging_order.npz", ours=ours, source=source)
-    save_gpm_order_plot(ours, source, anchors, DIR_QC / "jacobsen_gpm_averaging_order.png")
+    np.savez(DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.npz", ours=ours, source=source)
+    save_gpm_order_plot(
+        ours, source, anchors, DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.png"
+    )
 
     ersp_lines = ERSP_HEADER + ersp_map_lines(beta, variants) + sign_change_lines(beta, variants)
     ersp_lines += order_contrast_lines(beta, variants, ERSP_COHORTS, phase_idx, True)

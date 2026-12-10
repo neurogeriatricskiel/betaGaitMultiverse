@@ -1,5 +1,5 @@
 """
-mulana01_create_multiverse.py -- multiverse, step 1: generate the 27 universe scripts (COMET).
+10_create_multiverse.py -- multiverse, step 1: generate the 27 universe scripts (COMET).
 
 Purpose
     Define the decision nodes (src.config.MULTIVERSE_GRID, Table 2.1) and
@@ -25,7 +25,7 @@ Outputs
 Manuscript
     Methods 2.7 (multiverse).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/mulana01_create_multiverse.py [--force]
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/10_create_multiverse.py [--force]
 """
 
 import argparse
@@ -36,7 +36,6 @@ from comet.multiverse import Multiverse
 from src.config import (
     DIR_MULTIVERSE,
     DIR_MULTIVERSE_COMET,
-    DIR_MULTIVERSE_OUTPUTS,
     DIR_PROJ,
     MULTIVERSE_GRID,
     MULTIVERSE_NAME,
@@ -77,7 +76,7 @@ def analysis_template():
         n_ok += 1
 
     # Group paired t-test (double_stance vs swing across subjects),
-    # computed the same way as prepana07_betaphase_stats.py.
+    # computed the same way as 08_betaphase_stats.py.
     if n_ok >= 2:
         t_stat, _ = ttest_rel(np.array(beta_ds_list), np.array(beta_sw_list))
         group_t_mean = float(t_stat)
@@ -85,7 +84,7 @@ def analysis_template():
         group_t_mean = float("nan")
 
     comet.utils.save_universe_results({
-        "group_t_mean":  group_t_mean,   # single group-level paired t (prepana07 method)
+        "group_t_mean":  group_t_mean,   # single group-level paired t (08_betaphase_stats method)
         "t_stats":       beta_diffs,      # list of per-subject beta contrasts (dB) for CI
         "subjects_ok":   subjects_ok,     # subject IDs, positionally aligned with t_stats/
                                            # beta_ds_list/beta_sw_list -- added so any post-hoc
@@ -104,9 +103,6 @@ def clear_previous_state():
         for f in DIR_MULTIVERSE.glob(pattern):
             f.unlink()
             print(f"  Removed: {f.relative_to(DIR_PROJ)}")
-    for f in DIR_MULTIVERSE_OUTPUTS.glob("*.pkl"):
-        f.unlink()
-        print(f"  Removed: {f.relative_to(DIR_PROJ)}")
     if DIR_MULTIVERSE_COMET.exists():
         shutil.rmtree(DIR_MULTIVERSE_COMET)
         print(f"  Removed: {DIR_MULTIVERSE_COMET.relative_to(DIR_PROJ)}/")

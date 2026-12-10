@@ -12,11 +12,11 @@ Purpose
 Inputs
     datasets/<ds>/d00_raw/ (BrainVision headers or BIDS events.tsv)
 Outputs
-    results/pipeline/<ds>/qc/<ds>_baseline_window.tsv
+    archive/participant_level/<ds>/<ds>_baseline_window.tsv
 Manuscript
     Methods 2.5 (standing baseline).
-Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/qc/qc_baseline_window.py   (< 1 min)
+Run (< 1 min; BETAGAIT_DATASET=<stepup|jacobsen> selects the dataset)
+    python supplementary/qc/scripts/qc_baseline_window.py
 """
 
 from pathlib import Path
@@ -25,7 +25,7 @@ import mne
 import pandas as pd
 
 from src import config
-from src.config import BASELINE_EDGE_TRIM_S, DATASET, DIR_QC, SUBJECTS
+from src.config import BASELINE_EDGE_TRIM_S, DATASET, DIR_PARTICIPANT, SUBJECTS
 from src.paths import get_dataset_dirs
 
 
@@ -96,7 +96,7 @@ def main() -> None:
         f"\nBaseline used: {used.min():.1f}-{used.max():.1f} s (median {used.median():.1f}); "
         f"all ok: {bool(df['ok'].all())}"
     )
-    out = DIR_QC / f"{DATASET}_baseline_window.tsv"
+    out = DIR_PARTICIPANT / f"{DATASET}_baseline_window.tsv"
     df.to_csv(out, sep="\t", index=False)
     print(f"Saved -> {out}")
 

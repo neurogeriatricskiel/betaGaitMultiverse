@@ -1,12 +1,12 @@
 """
-prepana06b_plot_gpm_supplement.py -- supplementary figure: overground gait power modulation.
+plot_gpm_supplement.py -- supplementary figure: overground gait power modulation.
 
 Purpose
     Display-only comparison with the source study's GPM panel (Jacobsen
     et al.): GPM(f, t) = ERSP(f, t) - mean_t ERSP(f, t), per subject and
     channel, then reduced with the linear Cz ROI weights (left) or taken
     at Cz (right) and averaged over the primary cohort (n = 14; src.gpm).
-    Reuses the stored prepana05 ERSP; nothing is recomputed or saved besides
+    Reuses the stored 06_gaitcycles2tfr ERSP; nothing is recomputed or saved besides
     the figure. Because GPM subtracts a per-(channel, frequency) constant,
     the double-stance - swing contrast is unchanged: the script recomputes
     it from the GPM arrays and refuses to save the figure unless it equals
@@ -14,13 +14,13 @@ Purpose
 Inputs
     datasets/jacobsen/d05_ersp/sub-*_ersp_beta.npy, sub-*_roi_weights.npy
     datasets/jacobsen/d03_clean/sub-*_desc-icaClean_concat_raw.fif (channel names)
-    results/pipeline/jacobsen/qc/jacobsen_duplicate_recordings.txt (primary cohort)
+    src/config_jacobsen.py COHORT_PRIMARY (primary cohort)
 Outputs
-    results/supplementary/jacobsen_gpm_gait.png
+    supplementary/sensitivity/averaging_order/results/jacobsen_gpm_gait.png
 Manuscript
     Supplementary figure (GPM); Discussion, comparison with the source study.
 Run
-    python scripts/prepana06b_plot_gpm_supplement.py   (always overground)
+    python supplementary/sensitivity/averaging_order/plot_gpm_supplement.py   (always overground)
 """
 
 import os
@@ -34,7 +34,7 @@ import matplotlib  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy.stats import ttest_rel  # noqa: E402
 
-from src.config import DATASET, DIR_QC, DIR_SUPPLEMENTARY, SUBJECTS, TFR_N_POINTS  # noqa: E402
+from src.config import DATASET, DIR_RESULTS_DS, DIR_SENS_AVERAGING, SUBJECTS, TFR_N_POINTS  # noqa: E402
 from src.ersp import load_reference_anchors, phase_split_indices  # noqa: E402
 from src.gpm import BETA_MASK, render_gpm_figure, subject_gpm  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
@@ -43,7 +43,7 @@ from src.qc import load_cohort_stats, load_primary_cohort  # noqa: E402
 
 def check_contrast_unchanged(gpm_roi: list, anchors, n_subjects: int) -> None:
     """Stop unless the GPM double-stance - swing contrast equals the primary result."""
-    expected_t, expected_p, expected_diff = load_cohort_stats(DIR_QC)["PRIMARY"]
+    expected_t, expected_p, expected_diff = load_cohort_stats(DIR_RESULTS_DS)["PRIMARY"]
     ds_idx, sw_idx = phase_split_indices(anchors, n_points=TFR_N_POINTS)
     ds = np.array([float(g[BETA_MASK][:, ds_idx].mean()) for g in gpm_roi])
     sw = np.array([float(g[BETA_MASK][:, sw_idx].mean()) for g in gpm_roi])
@@ -70,12 +70,12 @@ def main() -> None:
     """Build the primary-cohort GPM, check the contrast and save the figure."""
     matplotlib.use("Agg")
     dirs = get_dataset_dirs(DATASET)
-    subjects = load_primary_cohort(DIR_QC)
+    subjects = load_primary_cohort()
     unknown = set(subjects) - set(SUBJECTS)
     if unknown:
         raise RuntimeError(f"PRIMARY cohort has subjects outside SUBJECTS: {unknown}")
     print(f"PRIMARY cohort ({len(subjects)}): {','.join(subjects)}")
-    anchors = load_reference_anchors(dirs["ersp"])
+    anchors = load_reference_anchors(dirs["anchors"])
     roi, cz = zip(*(subject_gpm(s, dirs) for s in subjects), strict=True)
     roi_group, cz_group = np.mean(np.stack(roi), axis=0), np.mean(np.stack(cz), axis=0)
     print(
@@ -84,7 +84,7 @@ def main() -> None:
     )
     check_contrast_unchanged(list(roi), anchors, len(subjects))
     panels = [("Linear ROI centred on Cz", roi_group), ("Single channel Cz", cz_group)]
-    out_path = Path(DIR_SUPPLEMENTARY) / f"{DATASET}_gpm_gait.png"
+    out_path = Path(DIR_SENS_AVERAGING) / f"{DATASET}_gpm_gait.png"
     render_gpm_figure(panels, anchors, len(subjects), DATASET, out_path)
 
 

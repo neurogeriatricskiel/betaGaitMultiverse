@@ -1,5 +1,5 @@
 """
-prepana05_gaitcycles2tfr.py -- reference pipeline, stage 5: gait cycles -> ERSP.
+06_gaitcycles2tfr.py -- reference pipeline, stage 5: gait cycles -> ERSP.
 
 Purpose
     Morlet TFR (n_cycles = f / TFR_N_CYCLES_DIVISOR) per config.TFR_MODE:
@@ -21,7 +21,7 @@ Purpose
 Inputs
     datasets/<ds>/d03_clean/sub-*_desc-icaClean_concat_raw.fif
     datasets/<ds>/d04_gaitepochs/sub-*_gait_segments.npy, _gait_sfreq.npy, _cycles_kept.tsv
-    datasets/<ds>/d05_ersp/group_gait_event_anchors_frozen.json
+    results/<ds>/group_gait_event_anchors_frozen.json
 Outputs
     datasets/<ds>/d05_ersp/sub-*_ersp_beta.npy (n_ch, n_freqs, TFR_N_POINTS),
     sub-*_ersp_double_stance.npy, sub-*_ersp_swing.npy (n_ch, n_freqs),
@@ -30,7 +30,7 @@ Outputs
 Manuscript
     Methods 2.5 (TFR, baseline, warp), 2.6 (ROI).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana05_gaitcycles2tfr.py [subject]
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/06_gaitcycles2tfr.py [subject]
     Set BETAGAIT_DATASETS_DIR to write to (and read from) another data folder,
     BETAGAIT_TFR_MODE=per_cycle for the per-cycle TFR.
 """
@@ -108,7 +108,7 @@ def main() -> None:
     """Run stage 5 for one or all subjects."""
     subjects = subjects_from_command_line("TFR + ERSP (reference stage 5).")
     dirs = get_dataset_dirs(DATASET)
-    anchors = load_reference_anchors(dirs["ersp"])  # frozen inputs, never rewritten here
+    anchors = load_reference_anchors(dirs["anchors"])  # frozen inputs, never rewritten here
     print(
         f"Reference anchors: LTO {anchors[0]:.2f} %  LHS {anchors[1]:.2f} %  RTO {anchors[2]:.2f} %"
         f"  |  TFR mode: {TFR_MODE}"

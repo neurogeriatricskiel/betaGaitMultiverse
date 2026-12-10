@@ -1,5 +1,5 @@
 """
-mulana04_zoom_universes.py -- multiverse, step 4: lowest / median / highest universe figure.
+13_zoom_universes.py -- multiverse, step 4: lowest / median / highest universe figure.
 
 Purpose
     Rank the 27 universes by the group-mean double-stance - swing beta
@@ -9,21 +9,21 @@ Purpose
     under each heatmap (src.multiverse_zoom). Panel arrays are new
     computation from each universe's cached ICA-corrected data (never
     refits ICA, never writes under comet/), cached to
-    results/multiverse/<ds>/outputs/<ds>_zoom_arrays.npz on the first run
+    results/<ds>/<ds>_zoom_arrays.npz on the first run
     (40-45 min per dataset); delete the .npz to recompute. Each array's
     contrast must match the pkl within 1 % (float32 cache vs float64
     multiverse run) or the figure is not saved.
 Inputs
     results/multiverse/<ds>/comet/results/multiverse_results.pkl (read-only)
     results/multiverse/<ds>/branches/<subject>/<branch>/sub-*_desc-icaClean_<rule>_raw.fif
-    datasets/<ds>/d01_gaitevents/sub-*_cycles.tsv, d05_ersp/group_gait_event_anchors_frozen.json
+    datasets/<ds>/d01_gaitevents/sub-*_cycles.tsv, results/<ds>/group_gait_event_anchors_frozen.json
 Outputs
-    results/figures/<ds>_multiverse_zoom.png
-    results/multiverse/<ds>/outputs/<ds>_zoom_arrays.npz
+    figures/<ds>_multiverse_zoom.png
+    results/<ds>/<ds>_zoom_arrays.npz
 Manuscript
     Results, multiverse zoom figure (Fig. treadmill / overground).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/mulana04_zoom_universes.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/13_zoom_universes.py
 """
 
 from pathlib import Path
@@ -35,8 +35,7 @@ from src.config import (
     DATASET,
     DIR_FIGURES,
     DIR_MULTIVERSE_COMET,
-    DIR_MULTIVERSE_OUTPUTS,
-    DIR_QC,
+    DIR_RESULTS_DS,
     MULTIVERSE_SUBJECTS,
 )
 from src.ersp import load_group_anchors
@@ -52,12 +51,12 @@ from src.multiverse_zoom import (
 from src.paths import get_dataset_dirs
 from src.qc import load_primary_cohort
 
-CACHE_PATH = Path(DIR_MULTIVERSE_OUTPUTS) / f"{DATASET}_zoom_arrays.npz"
+CACHE_PATH = Path(DIR_RESULTS_DS) / f"{DATASET}_zoom_arrays.npz"
 
 
 def primary_cohort(all_universes: dict) -> list[str]:
     """Overground primary cohort, verified to reproduce "dedup_diffs" in every universe."""
-    subjects = load_primary_cohort(DIR_QC)
+    subjects = load_primary_cohort()
     for key, data in all_universes.items():
         by_subject = dict(zip(data["subjects_ok"], data["t_stats"], strict=True))
         if not np.array_equal([by_subject[s] for s in subjects], data["dedup_diffs"]):
@@ -70,7 +69,7 @@ def main() -> None:
     """Rank universes, build or load the panel arrays and save the zoom figure."""
     matplotlib.use("Agg")
     if not (DIR_MULTIVERSE_COMET / "results" / "multiverse_results.pkl").exists():
-        raise SystemExit("No multiverse results -- run mulana02_run_multiverse.py first.")
+        raise SystemExit("No multiverse results -- run 11_run_multiverse.py first.")
     all_universes = load_combined_results(DIR_MULTIVERSE_COMET)
     measure = measure_for(DATASET)
     # The pkl stores "dedup_diffs" values but not their subject IDs.
@@ -81,7 +80,7 @@ def main() -> None:
     print_selection(table, selection)
 
     dirs = get_dataset_dirs(DATASET)
-    anchors = load_group_anchors(dirs["ersp"])
+    anchors = load_group_anchors(dirs["anchors"])
     group_ersp, n_used = panel_arrays(selection, subjects, dirs["gait_events"], anchors, CACHE_PATH)
     check_contrasts(selection, group_ersp, n_used, anchors)
     out_path = Path(DIR_FIGURES) / f"{DATASET}_multiverse_zoom.png"

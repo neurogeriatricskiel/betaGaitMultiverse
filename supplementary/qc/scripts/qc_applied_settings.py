@@ -11,17 +11,17 @@ Inputs
     datasets/<ds>/d02_prep/sub-*_concat_raw.fif, sub-*_ica.fif
     datasets/<ds>/d00_qc/sub-*_preprocessing_qc.json
 Outputs
-    results/pipeline/<ds>/qc/<ds>_applied_settings.tsv
+    archive/participant_level/<ds>/<ds>_applied_settings.tsv
 Manuscript
     Methods 2.3-2.4 (reported settings are the applied ones).
-Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/qc/qc_applied_settings.py   (< 2 min)
+Run (< 2 min; BETAGAIT_DATASET=<stepup|jacobsen> selects the dataset)
+    python supplementary/qc/scripts/qc_applied_settings.py
 """
 
 import pandas as pd
 
 from src.applied_settings import compare
-from src.config import DATASET, DIR_QC, SUBJECTS
+from src.config import DATASET, DIR_PARTICIPANT, SUBJECTS
 from src.paths import get_dataset_dirs
 
 
@@ -35,7 +35,7 @@ def main() -> None:
         else:
             print(f"  sub-{subject}: no saved preprocessed raw -- skipped")
     df = pd.DataFrame(rows)
-    out = DIR_QC / f"{DATASET}_applied_settings.tsv"
+    out = DIR_PARTICIPANT / f"{DATASET}_applied_settings.tsv"
     df.to_csv(out, sep="\t", index=False)
 
     bad = df[~df["match"]]

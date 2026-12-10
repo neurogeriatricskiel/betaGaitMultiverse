@@ -1,5 +1,5 @@
 """
-prepana02_raw2ica.py -- reference pipeline, stage 2: raw EEG -> preprocessed data + ICA fit.
+02_raw2ica.py -- reference pipeline, stage 2: raw EEG -> preprocessed data + ICA fit.
 
 Purpose
     Load the standing (STAND) and walking (CS) data as one annotated raw
@@ -22,7 +22,7 @@ Outputs
 Manuscript
     Methods 2.3 (preprocessing), 2.4 (ICA).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana02_raw2ica.py [subject]
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/02_raw2ica.py [subject]
     ASR follows src.config.USE_ASR (treadmill off, overground SD 20 by default).
     One subject per process (optional argument) avoids the slow-down seen
     in long-lived processes on the overground data.
@@ -121,7 +121,7 @@ def process_subject(subject: str, dirs: dict) -> None:
     raw.save(concat_out, overwrite=True)
     print(f"  Saved concat raw -> {concat_out.name}")
     save_montage_plot(raw, dirs["prep"], subject)
-    # AutoReject -> Extended Infomax -> ICLabel; ICA and epochs saved for prepana03.
+    # AutoReject -> Extended Infomax -> ICLabel; ICA and epochs saved for 03_ica2clean.
     raw, ica, n_brain_ics = fit_ica(
         raw,
         subject,

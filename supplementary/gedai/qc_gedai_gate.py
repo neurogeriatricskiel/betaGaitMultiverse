@@ -16,7 +16,7 @@ Purpose
         the linear Cz ROI, 1 - after / before; absolute power before and after
         (V^2/Hz) is kept in the TSV.
     Join-free rows (the STAND/CS join carries a filter transient,
-    scripts/qc/qc_join_transient.py): standing without its last JOIN_TRIM_S
+    supplementary/qc/scripts/qc_join_transient.py): standing without its last JOIN_TRIM_S
     and walking without its first JOIN_TRIM_S, each with Welch average
     "mean" and "median"; and the same from separate GEDAI fits on the
     standing and the walking recording alone (fit = "separate").
@@ -35,12 +35,12 @@ Purpose
 Inputs
     datasets/stepup/d00_raw/ (BrainVision STAND + CS)
 Outputs
-    results/pipeline/stepup/qc/stepup_gedai_gate_check.txt, stepup_gedai_gate.tsv
-    results/supplementary/stepup_gedai_gate.png (src.gedai_figure; gate subjects)
+    supplementary/gedai/results/stepup_gedai_gate_check.txt (group part)
+    supplementary/gedai/results/stepup_gedai_gate.png (src.gedai_figure; gate subjects)
 Manuscript
     Methods 2.7 (GEDAI exclusion).
 Run
-    python scripts/qc/qc_gedai_gate.py [all]   (needs the gedai extra; "all" = every
+    python supplementary/gedai/qc_gedai_gate.py [all]   (needs the gedai extra; "all" = every
     reference subject instead of GEDAI_GATE_SUBJECTS; about 60 min per subject)
 """
 
@@ -61,6 +61,7 @@ from src.cycle_tfr import annotation_segment  # noqa: E402
 from src.ersp import BETA_FMAX, BETA_FMIN  # noqa: E402
 from src.gedai_figure import SPECTRUM_FMAX, SPECTRUM_FMIN, draw_gate_figure  # noqa: E402
 from src.nodes import gedai_node  # noqa: E402
+from src.participant_split import write_split  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
 from src.pipeline_steps import load_and_concatenate, preprocess_raw  # noqa: E402
 from src.roi_diagnostics import reference_cohort  # noqa: E402
@@ -314,14 +315,17 @@ def main() -> None:
         print(f"sub-{s} done ({(time.time() - t0) / 60:.1f} min)", flush=True)
     table = pd.DataFrame(rows)
     table.insert(1, "role", assign_role(table))
-    table.to_csv(config.DIR_QC / "stepup_gedai_gate.tsv", sep="\t", index=False,
+    table.to_csv(config.participant_dir("stepup") / "stepup_gedai_gate.tsv", sep="\t", index=False,
                  float_format="%.10g", lineterminator="\n")  # fmt: skip
     lines = report(table, gate_subjects, (time.time() - t0) / 60)
     draw_gate_figure(
         {s: spectra[s] for s in gate_subjects}, table, config.GEDAI_GATE_THRESHOLD_PCT,
-        JOIN_TRIM_S, config.DIR_SUPPLEMENTARY / "stepup_gedai_gate.png",
+        JOIN_TRIM_S, config.DIR_GEDAI / "stepup_gedai_gate.png",
     )  # fmt: skip
-    (config.DIR_QC / "stepup_gedai_gate_check.txt").write_text("\n".join(lines) + "\n")
+    name = "stepup_gedai_gate_check.txt"
+    write_split(
+        "\n".join(lines) + "\n", config.DIR_GEDAI / name, config.participant_dir("stepup") / name
+    )
     print("\n".join(lines))
 
 

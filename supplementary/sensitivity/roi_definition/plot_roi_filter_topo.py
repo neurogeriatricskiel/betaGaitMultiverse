@@ -1,5 +1,5 @@
 """
-prepana06c_plot_roi_filter_supplement.py -- supplementary figure: ROI spatial-filter weights.
+plot_roi_filter_topo.py -- supplementary figure: ROI spatial-filter weights.
 
 Purpose
     Topography of the linear Cz-centred ROI weights
@@ -13,11 +13,11 @@ Purpose
 Inputs
     datasets/<ds>/d03_clean/sub-*_desc-icaClean_concat_raw.fif (first subject found)
 Outputs
-    results/supplementary/<ds>_roi_filter_topo.png
+    supplementary/sensitivity/roi_definition/results/<ds>_roi_filter_topo.png
 Manuscript
     Methods 2.6 (ROI); supplementary figure.
-Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana06c_plot_roi_filter_supplement.py
+Run (BETAGAIT_DATASET=<stepup|jacobsen> selects the dataset)
+    python supplementary/sensitivity/roi_definition/plot_roi_filter_topo.py
 """
 
 from pathlib import Path
@@ -28,7 +28,7 @@ import mne
 import numpy as np
 
 from src import plot_style as ps
-from src.config import DATASET, DIR_SUPPLEMENTARY, ROI_CENTER_CH, SUBJECTS
+from src.config import DATASET, DIR_SENS_ROI, ROI_CENTER_CH, SUBJECTS
 from src.paths import get_dataset_dirs
 from src.spatial_filter import linear_roi_weights, topomap_kwargs
 
@@ -95,7 +95,7 @@ def main() -> None:
     cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
     cbar.set_label("ROI weight", fontsize=ps.FS_LABEL)
     cbar.ax.tick_params(labelsize=ps.FS_TICK)
-    ps.save(fig, Path(DIR_SUPPLEMENTARY) / f"{DATASET}_roi_filter_topo.png")
+    ps.save(fig, Path(DIR_SENS_ROI) / f"{DATASET}_roi_filter_topo.png")
 
 
 if __name__ == "__main__":

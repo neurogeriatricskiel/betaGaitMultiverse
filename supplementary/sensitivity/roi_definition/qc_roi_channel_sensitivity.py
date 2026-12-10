@@ -16,13 +16,15 @@ Inputs
     datasets/<ds>/d05_ersp/sub-*_ersp_double_stance.npy, _swing.npy, _roi_weights.npy
     datasets/<ds>/d03_clean/sub-*_desc-icaClean_concat_raw.fif (channel names, positions)
 Outputs
-    results/pipeline/<ds>/qc/<ds>_roi_channel_sensitivity.txt
-    results/pipeline/<ds>/qc/<ds>_channel_contrast.tsv, <ds>_freq_profile_fpz_cz.png
-    results/supplementary/<ds>_roi_sensitivity.tsv, <ds>_contrast_topography.png
+    supplementary/sensitivity/roi_definition/results/<ds>_roi_channel_sensitivity.txt
+    supplementary/sensitivity/roi_definition/results/<ds>_channel_contrast.tsv,
+        <ds>_freq_profile_fpz_cz.png
+    supplementary/sensitivity/roi_definition/results/<ds>_roi_sensitivity.tsv,
+        <ds>_contrast_topography.png
 Manuscript
     Supplement (ROI sensitivity, contrast topography); Discussion (frontal channels).
-Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/qc/qc_roi_channel_sensitivity.py  (< 1 min)
+Run (< 1 min; BETAGAIT_DATASET=<stepup|jacobsen> selects the dataset)
+    python supplementary/sensitivity/roi_definition/qc_roi_channel_sensitivity.py
 """
 
 import matplotlib
@@ -30,7 +32,7 @@ import numpy as np
 from scipy.stats import ttest_1samp
 
 from src import roi_diagnostics as rd
-from src.config import DATASET, DIR_QC, DIR_SUPPLEMENTARY
+from src.config import DATASET, DIR_SENS_ROI
 from src.paths import get_dataset_dirs
 from src.reference_stats import paired_test, phase_beta_values
 from src.roi_figures import draw_contrast_topography, draw_freq_profile
@@ -121,13 +123,13 @@ def write_tables(maps: rd.PhaseMaps, c: np.ndarray, tests: dict) -> None:
         f"{ch[i]}\t{w[i]:.5f}\t{d[i]:.1f}\t{m[i]:.4f}\t{t[i]:.3f}\t{p[i]:.4g}\t{contrib[i]:.5f}"
         for i in np.argsort(-m)
     ]
-    (DIR_QC / f"{DATASET}_channel_contrast.tsv").write_text("\n".join(rows) + "\n")
+    (DIR_SENS_ROI / f"{DATASET}_channel_contrast.tsv").write_text("\n".join(rows) + "\n")
     rows = ["roi\tn_channels\tt\tdf\tp\tmean_db"]
     rows += [
         f"{k}\t{r['n_channels']}\t{r['t']:.4f}\t{r['df']}\t{r['p']:.4g}\t{r['mean']:.4f}"
         for k, r in tests.items()
     ]
-    (DIR_SUPPLEMENTARY / f"{DATASET}_roi_sensitivity.tsv").write_text("\n".join(rows) + "\n")
+    (DIR_SENS_ROI / f"{DATASET}_roi_sensitivity.tsv").write_text("\n".join(rows) + "\n")
 
 
 def main() -> None:
@@ -155,11 +157,11 @@ def main() -> None:
     lines += ["", "3. ROI sensitivity (weights renormalised to sum 1)"]
     lines += roi_lines(maps, variants, tests)
     lines += ["", "5. Frequency profile, group mean ERSP (dB) at Fpz and Cz"]
-    lines += draw_freq_profile(maps, DATASET, DIR_QC / f"{DATASET}_freq_profile_fpz_cz.png")
-    topo_path = DIR_SUPPLEMENTARY / f"{DATASET}_contrast_topography.png"
+    lines += draw_freq_profile(maps, DATASET, DIR_SENS_ROI / f"{DATASET}_freq_profile_fpz_cz.png")
+    topo_path = DIR_SENS_ROI / f"{DATASET}_contrast_topography.png"
     draw_contrast_topography(c.mean(0), maps.infos[0], DATASET, n, topo_path)
     write_tables(maps, c, tests)
-    (DIR_QC / f"{DATASET}_roi_channel_sensitivity.txt").write_text("\n".join(lines) + "\n")
+    (DIR_SENS_ROI / f"{DATASET}_roi_channel_sensitivity.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 

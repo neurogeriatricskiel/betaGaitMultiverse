@@ -13,7 +13,7 @@ Outputs
 Manuscript
     Methods 2.1 (datasets).
 Run
-    python scripts/setup/00_download_openneuro_dataset.py
+    python scripts/00_download_openneuro_dataset.py
 """
 
 from src.config import config_jacobsen

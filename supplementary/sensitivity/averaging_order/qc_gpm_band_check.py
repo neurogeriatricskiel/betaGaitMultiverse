@@ -2,7 +2,7 @@
 qc_gpm_band_check.py -- overground GPM by beta sub-band (20-30 Hz band check).
 
 Purpose
-    Group-mean gait power modulation (GPM, src.gpm, as in prepana06b) over
+    Group-mean gait power modulation (GPM, src.gpm, as in plot_gpm_supplement) over
     the gait cycle for 13-20, 20-30, 10-17 and 20-35 Hz (the last two match
     the source study's panels), at the linear Cz ROI and at Cz: peak and
     trough (value and % of cycle) and the mean in double stance minus the
@@ -13,13 +13,13 @@ Purpose
 Inputs
     datasets/jacobsen/d05_ersp/sub-*_ersp_beta.npy, sub-*_roi_weights.npy
     datasets/jacobsen/d03_clean/sub-*_desc-icaClean_concat_raw.fif (channel names)
-    results/pipeline/jacobsen/qc/jacobsen_duplicate_recordings.txt (cohorts)
+    src/config_jacobsen.py COHORT_* (cohorts)
 Outputs
-    results/pipeline/jacobsen/qc/jacobsen_gpm_band_check.txt
+    supplementary/sensitivity/averaging_order/results/jacobsen_gpm_band_check.txt
 Manuscript
     Discussion (beta sub-bands; comparison with the source study's GPM).
-Run
-    python scripts/qc/qc_gpm_band_check.py   (always overground; < 1 min)
+Run (always overground; < 1 min)
+    python supplementary/sensitivity/averaging_order/qc_gpm_band_check.py
 """
 
 import os
@@ -29,7 +29,7 @@ os.environ["BETAGAIT_DATASET"] = "jacobsen"
 import numpy as np  # noqa: E402
 from scipy.stats import ttest_rel  # noqa: E402
 
-from src.config import DIR_QC, ROI_CENTER_CH, TFR_N_POINTS  # noqa: E402
+from src.config import DIR_SENS_AVERAGING, ROI_CENTER_CH, TFR_N_POINTS  # noqa: E402
 from src.ersp import load_reference_anchors, phase_split_indices  # noqa: E402
 from src.gpm import subject_gpm  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
@@ -76,11 +76,11 @@ def band_test_lines(roi: dict, variants: dict, ds_idx, sw_idx) -> list[str]:
 def main() -> None:
     """Write the band profile and band t-tests of the overground GPM."""
     dirs = get_dataset_dirs("jacobsen")
-    variants = load_cohort_variants(DIR_QC)
+    variants = load_cohort_variants()
     subjects = variants["PRIMARY"]
     per_subject = {s: subject_gpm(s, dirs) for s in variants["FULL"]}
     roi = {s: v[0] for s, v in per_subject.items()}
-    anchors = load_reference_anchors(dirs["ersp"])
+    anchors = load_reference_anchors(dirs["anchors"])
     ds_idx, sw_idx = phase_split_indices(anchors, n_points=TFR_N_POINTS)
     groups = (
         ("ROI", np.mean([roi[s] for s in subjects], axis=0)),
@@ -94,7 +94,7 @@ def main() -> None:
     lines += band_test_lines(roi, variants, ds_idx, sw_idx)
     text = "\n".join(lines)
     print(text)
-    out = DIR_QC / "jacobsen_gpm_band_check.txt"
+    out = DIR_SENS_AVERAGING / "jacobsen_gpm_band_check.txt"
     out.write_text(text + "\n")
     print(f"\nSaved -> {out}")
 

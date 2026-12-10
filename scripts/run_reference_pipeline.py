@@ -1,16 +1,16 @@
 """
-main_script_eegpipeline.py -- run the reference pipeline (stages 1-7) for the active dataset.
+run_reference_pipeline.py -- run the reference pipeline (stages 1-7) for the active dataset.
 
 Purpose
-    Runs prepana01-07 in sequence, each in its own Python process, for
+    Runs stages 01-08 in sequence, each in its own Python process, for
     all subjects of the active dataset (src.config.SUBJECTS). Each stage
     can also be run on its own (see its header).
 Inputs / outputs
-    See each prepana script.
+    See each stage script.
 Manuscript
     Methods 2.2-2.8 (reference pipeline).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/main_script_eegpipeline.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/run_reference_pipeline.py
     (ASR follows the dataset's reference setting; BETAGAIT_USE_ASR overrides it)
 """
 
@@ -29,18 +29,18 @@ from src.config import (
 )
 
 STAGES = [
-    (1, "prepana01_prep_gaitevents.py", "gait event detection"),
-    (2, "prepana02_raw2ica.py", "preprocessing + ICA fit"),
-    (3, "prepana03_ica2clean.py", "ICLabel + ICA apply"),
-    (4, "prepana04_clean2gaitcycles.py", "gait segment extraction"),
-    (5, "prepana05_gaitcycles2tfr.py", "TFR + ERSP"),
-    (6, "prepana06_plotbetagait.py", "group ERSP figure"),
-    (7, "prepana07_betaphase_stats.py", "beta phase group t-test"),
+    (1, "01_prep_gaitevents.py", "gait event detection"),
+    (2, "02_raw2ica.py", "preprocessing + ICA fit"),
+    (3, "03_ica2clean.py", "ICLabel + ICA apply"),
+    (4, "04_clean2gaitcycles.py", "gait segment extraction"),
+    (5, "06_gaitcycles2tfr.py", "TFR + ERSP"),
+    (6, "07_plot_betagait.py", "group ERSP figure"),
+    (7, "08_betaphase_stats.py", "beta phase group t-test"),
 ]
 
 
 def main() -> None:
-    """Run prepana01-07 in order, one subprocess per stage."""
+    """Run stages 01-08 in order, one subprocess per stage."""
     print(f"Dataset  : {DATASET}")
     print(f"Subjects : {SUBJECTS}")
     print(f"Band-pass: {REFERENCE_HIGHPASS_HZ:g}-{REFERENCE_LOWPASS_HZ:g} Hz (FIR)")

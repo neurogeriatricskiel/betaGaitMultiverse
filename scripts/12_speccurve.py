@@ -1,5 +1,5 @@
 """
-mulana03_visualize_multiverse.py -- multiverse, step 3: specification curve (both datasets).
+12_speccurve.py -- multiverse, step 3: specification curve (both datasets).
 
 Purpose
     Per universe: mean per-subject double-stance - swing beta contrast
@@ -13,11 +13,11 @@ Purpose
 Inputs
     results/multiverse/<ds>/comet/results/multiverse_results.pkl (read-only)
 Outputs
-    results/figures/<ds>_speccurve.png
+    figures/<ds>_speccurve.png
 Manuscript
     Results, specification curves (Fig. treadmill / overground).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/mulana03_visualize_multiverse.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/12_speccurve.py
 """
 
 from pathlib import Path

@@ -1,5 +1,5 @@
 """
-prepana03_ica2clean.py -- reference pipeline, stage 3: ICLabel + ICA application.
+03_ica2clean.py -- reference pipeline, stage 3: ICLabel + ICA application.
 
 Purpose
     Classify the ICA components fitted in stage 2 with ICLabel
@@ -16,7 +16,7 @@ Outputs
 Manuscript
     Methods 2.4 (ICA and component selection).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana03_ica2clean.py [subject]
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/03_ica2clean.py [subject]
 """
 
 import mne
@@ -30,7 +30,7 @@ from src.qc import ica_flag, log_qc
 from src.resume import stage_already_done
 from src.stage_runner import run_for_subjects, subjects_from_command_line
 
-# Overground only: the overground reference IC rule (see prepana02).
+# Overground only: the overground reference IC rule (see 02_raw2ica).
 ARTIFACT_RULE_FN = select_ics_jacobsen_paper_rule if DATASET == "jacobsen" else None
 
 
@@ -59,7 +59,7 @@ def process_subject(subject: str, dirs: dict) -> None:
     ica_in_path = dirs["prep"] / f"sub-{subject}_ica.fif"
     ica_out = dirs["clean"] / f"sub-{subject}_clean-ica.fif"
     raw_out = dirs["clean"] / f"sub-{subject}_desc-icaClean_concat_raw.fif"
-    # Stale if prepana02 refitted the ICA after this stage last ran.
+    # Stale if 02_raw2ica refitted the ICA after this stage last ran.
     if stage_already_done(
         [ica_out, raw_out],
         inputs=[ica_in_path],

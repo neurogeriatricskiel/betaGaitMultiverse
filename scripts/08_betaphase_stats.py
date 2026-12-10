@@ -1,28 +1,29 @@
 """
-prepana07_betaphase_stats.py -- reference pipeline, stage 7: group beta statistics.
+08_betaphase_stats.py -- reference pipeline, stage 7: group beta statistics.
 
 Purpose
-    Reduce each subject's double-stance and swing ERSP (prepana05) to one
+    Reduce each subject's double-stance and swing ERSP (06_gaitcycles2tfr) to one
     beta (13-30 Hz) value with the linear Cz ROI weights, then test the
     per-subject double-stance - swing differences against 0 across
     subjects (paired t-test = one-sample t-test of the differences,
     two-sided, alpha 0.05; src.reference_stats). Runs on config.SUBJECTS
     (treadmill n = 17, overground n = 18); the overground primary n = 14
-    statistic is in results/pipeline/jacobsen/qc/jacobsen_duplicate_recordings.txt.
+    statistic is in results/jacobsen/jacobsen_duplicate_recordings.txt.
 Inputs
     datasets/<ds>/d05_ersp/sub-*_ersp_double_stance.npy, sub-*_ersp_swing.npy,
     sub-*_roi_weights.npy
 Outputs
-    results/pipeline/<ds>/qc/<ds>_betaphase_stats.txt
+    results/<ds>/<ds>_betaphase_stats.txt (group part)
 Manuscript
     Methods 2.8 (statistics); Results, reference statistics.
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana07_betaphase_stats.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/08_betaphase_stats.py
 """
 
 from src import apa
-from src.config import DATASET, DIR_QC, SUBJECTS
+from src.config import DATASET, DIR_PARTICIPANT, DIR_RESULTS_DS, SUBJECTS
 from src.ersp import BETA_FMAX, BETA_FMIN
+from src.participant_split import write_split
 from src.paths import get_dataset_dirs
 from src.reference_stats import paired_test, phase_beta_values
 
@@ -77,9 +78,9 @@ def main() -> None:
         raise RuntimeError(f"Only {len(rows)} subject(s) with double_stance/swing maps (need 2).")
     summary = format_summary(rows)
     print("\n" + summary)
-    out_path = DIR_QC / f"{DATASET}_betaphase_stats.txt"
+    out_path = DIR_RESULTS_DS / f"{DATASET}_betaphase_stats.txt"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(summary + "\n")
+    write_split(summary + "\n", out_path, DIR_PARTICIPANT / out_path.name)
     print(f"\nSaved -> {out_path}")
 
 

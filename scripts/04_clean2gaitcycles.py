@@ -1,5 +1,5 @@
 """
-prepana04_clean2gaitcycles.py -- reference pipeline, stage 4: gait-cycle segments.
+04_clean2gaitcycles.py -- reference pipeline, stage 4: gait-cycle segments.
 
 Purpose
     Cut the ICA-corrected walking (CS) EEG into RHS-to-RHS gait-cycle
@@ -17,7 +17,7 @@ Outputs
 Manuscript
     Methods 2.5 (gait-cycle epochs, amplitude rejection).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana04_clean2gaitcycles.py [subject]
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/04_clean2gaitcycles.py [subject]
 """
 
 import mne

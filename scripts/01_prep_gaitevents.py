@@ -1,5 +1,5 @@
 """
-prepana01_prep_gaitevents.py -- reference pipeline, stage 1: gait events -> gait cycles.
+01_prep_gaitevents.py -- reference pipeline, stage 1: gait events -> gait cycles.
 
 Purpose
     Build each subject's gait-event table and validated gait-cycle table.
@@ -18,7 +18,7 @@ Outputs
 Manuscript
     Methods 2.2 (gait events and cycles).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana01_prep_gaitevents.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/01_prep_gaitevents.py
 """
 
 import traceback

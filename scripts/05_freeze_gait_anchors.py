@@ -1,5 +1,5 @@
 """
-freeze_gait_anchors.py -- compute and freeze the group gait-event anchors (run by hand).
+05_freeze_gait_anchors.py -- compute and freeze the group gait-event anchors (run by hand).
 
 Purpose
     Group-median LTO/LHS/RTO positions (% of the RHS-RHS cycle), pooled
@@ -13,11 +13,11 @@ Purpose
 Inputs
     datasets/<ds>/d04_gaitepochs/sub-*_cycles_kept.tsv
 Outputs
-    datasets/<ds>/d05_ersp/group_gait_event_anchors_frozen.json
+    results/<ds>/group_gait_event_anchors_frozen.json
 Manuscript
     Methods 2.5 (time warping).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/freeze_gait_anchors.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/05_freeze_gait_anchors.py
 """
 
 import json
@@ -34,7 +34,7 @@ FROZEN_NOTE = (
     "FROZEN calibration input. Computed once from the reference pipeline's kept gait "
     "cycles, pooled across every subject listed in subjects_pooled. No pipeline code "
     "path overwrites it (src.ersp.load_group_anchors raises if it is missing). To "
-    "recompute, run scripts/freeze_gait_anchors.py by hand."
+    "recompute, run scripts/05_freeze_gait_anchors.py by hand."
 )
 
 
@@ -56,7 +56,7 @@ def pooled_event_fractions(subjects: list[str], gaitepoch_dir: Path):
         f_rto.append(((meta["rto_s"] - meta["rhs_start_s"]) / dur).values)
         pooled.append(subject)
     if not f_lto:
-        raise RuntimeError("No sub-*_cycles_kept.tsv files found -- run prepana01-04 first.")
+        raise RuntimeError("No sub-*_cycles_kept.tsv files found -- run stages 01-04 first.")
     return f_lto, f_lhs, f_rto, pooled
 
 
@@ -101,7 +101,7 @@ def confirm_overwrite(frozen_path: Path, new: dict) -> bool:
 def main() -> None:
     """Compute the anchors, show them and freeze them after confirmation."""
     dirs = get_dataset_dirs(DATASET)
-    frozen_path = dirs["ersp"] / "group_gait_event_anchors_frozen.json"
+    frozen_path = dirs["anchors"] / "group_gait_event_anchors_frozen.json"
     new = group_anchors(SUBJECTS, dirs["gaitepochs"])
     print(
         f"New anchors (pooled across {new['n_subjects_pooled']} subjects, "

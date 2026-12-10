@@ -21,11 +21,11 @@ Purpose
 Inputs
     datasets/jacobsen/d04_gaitepochs/sub-*_cycles_kept.tsv (cycle lengths and event times only)
 Outputs
-    results/pipeline/jacobsen/qc/jacobsen_log_averaging_bias.txt
+    supplementary/sensitivity/averaging_order/results/jacobsen_log_averaging_bias.txt
 Manuscript
     Discussion / supplement (why the overground ERSP level depends on averaging order).
-Run
-    python scripts/qc/qc_log_averaging_bias.py   (always overground; ~10 min)
+Run (always overground; ~10 min)
+    python supplementary/sensitivity/averaging_order/qc_log_averaging_bias.py
 """
 
 import os
@@ -43,7 +43,7 @@ from src.averaging_order import (  # noqa: E402
 )
 from src.config import (  # noqa: E402
     BASELINE_EPOCH_DUR_S,
-    DIR_QC,
+    DIR_SENS_AVERAGING,
     SUBJECTS,
     TARGET_SFREQ,
     TFR_EDGE_CROP,
@@ -121,7 +121,7 @@ def simulate(seed, kind, cycles, anchors):
     stand.set_annotations(mne.Annotations(0.0, STAND_S, "STAND"))
     bp, bm, _ = standing_power_and_magnitude(stand)
 
-    # Cycles cut as in prepana04 (RHS to RHS, sample index = round(t * sfreq)).
+    # Cycles cut as in 04_clean2gaitcycles (RHS to RHS, sample index = round(t * sfreq)).
     walk = x[:, n_stand:]
     segs = [
         walk[:, int(round(r.rhs_start_s * sf)) : int(round(r.rhs_end_s * sf))]
@@ -137,7 +137,7 @@ def main() -> None:
     """Simulate every seed and noise type and write the bias report."""
     mne.set_log_level("ERROR")
     dirs = get_dataset_dirs("jacobsen")
-    anchors = load_reference_anchors(dirs["ersp"])
+    anchors = load_reference_anchors(dirs["anchors"])
     cycles = cycle_table(dirs)
     lines = [
         "ERSP of stationary Gaussian noise (true change 0 dB): beta 13-30 Hz, channel mean",
@@ -168,7 +168,7 @@ def main() -> None:
         lines.append("")
     text = "\n".join(lines).rstrip()
     print(text)
-    out = DIR_QC / "jacobsen_log_averaging_bias.txt"
+    out = DIR_SENS_AVERAGING / "jacobsen_log_averaging_bias.txt"
     out.write_text(text + "\n")
     print(f"\nSaved -> {out}")
 

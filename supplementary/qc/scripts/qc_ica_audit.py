@@ -3,7 +3,7 @@ qc_ica_audit.py -- what the reference ICA removed and what it kept at Fpz.
 
 Purpose
     Per subject, ICLabel is recomputed from the saved stage-2 ICA exactly as
-    prepana03 does (src.ica_utils.iclabel_probabilities on the AutoReject
+    03_ica2clean does (src.ica_utils.iclabel_probabilities on the AutoReject
     epochs) and the dataset's rule is applied; the exclusions must equal the
     saved ones. Reports the components removed by dominant ICLabel class,
     retained components with P(eye) or P(muscle) > 0.3, and the 13-30 Hz
@@ -16,11 +16,11 @@ Inputs
     datasets/<ds>/d03_clean/sub-*_clean-ica.fif, _desc-icaClean_concat_raw.fif
     datasets/<ds>/d05_ersp/ (cohort, S10 check)
 Outputs
-    results/pipeline/<ds>/qc/<ds>_ica_audit.txt
+    supplementary/qc/results/<ds>_ica_audit.txt (group part)
 Manuscript
     Discussion (frontal channels and ICA).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/qc/qc_ica_audit.py [subject ...]
+    BETAGAIT_DATASET=<stepup|jacobsen> python supplementary/qc/scripts/qc_ica_audit.py [subject ...]
     (default: reference cohort; about 15 s per treadmill subject, 1 min per overground subject)
 """
 
@@ -30,8 +30,9 @@ import mne
 import numpy as np
 
 from src import roi_diagnostics as rd
-from src.config import DATASET, DIR_QC, ICLABEL_RULE
+from src.config import DATASET, DIR_PARTICIPANT, DIR_QC, ICLABEL_RULE
 from src.ica_utils import iclabel_probabilities, select_ics_by_rule, select_ics_jacobsen_paper_rule
+from src.participant_split import write_split
 from src.paths import get_dataset_dirs
 from src.reference_stats import paired_test, phase_beta_values
 
@@ -133,7 +134,8 @@ def main() -> None:
         ]
     if DATASET == "stepup" and "S10" in cohort:
         lines += without_subject_lines(cohort, dirs, "S10")
-    (DIR_QC / f"{DATASET}_ica_audit.txt").write_text("\n".join(lines) + "\n")
+    name = f"{DATASET}_ica_audit.txt"
+    write_split("\n".join(lines) + "\n", DIR_QC / name, DIR_PARTICIPANT / name)
 
 
 if __name__ == "__main__":

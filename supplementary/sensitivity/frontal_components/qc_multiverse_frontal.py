@@ -14,16 +14,16 @@ Purpose
     tests over independent samples.
 Inputs
     results/multiverse/<ds>/branches/<subject>/<branch>/sub-*_desc-icaClean_<rule>_raw.fif
-    results/multiverse/<ds>/outputs/<ds>_universe_subject_contrasts.tsv (cohort, stored values)
-    results/pipeline/<ds>/qc/<ds>_multiverse_universes.tsv (stored universe statistics)
-    datasets/<ds>/d01_gaitevents/sub-*_cycles.tsv, d05_ersp/group_gait_event_anchors_frozen.json
+    archive/participant_level/<ds>/<ds>_universe_subject_contrasts.tsv (cohort, stored values)
+    results/<ds>/<ds>_multiverse_universes.tsv (stored universe statistics)
+    datasets/<ds>/d01_gaitevents/sub-*_cycles.tsv, results/<ds>/group_gait_event_anchors_frozen.json
 Outputs
-    results/multiverse/<ds>/outputs/<ds>_multiverse_frontal.tsv
-    results/pipeline/<ds>/qc/<ds>_multiverse_frontal.txt
+    supplementary/sensitivity/frontal_components/results/<ds>_multiverse_frontal.tsv
+    supplementary/sensitivity/frontal_components/results/<ds>_multiverse_frontal.txt
 Manuscript
     Discussion (frontal channels, movement artefact across the multiverse).
-Run
-    python scripts/qc/qc_multiverse_frontal.py <stepup|jacobsen> [n_workers]
+Run (<stepup|jacobsen> [n_workers])
+    python supplementary/sensitivity/frontal_components/qc_multiverse_frontal.py
     (default 4 workers; treadmill about 40 min, overground longer)
 """
 
@@ -40,7 +40,13 @@ from multiprocessing import Pool  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
-from src.config import DIR_MULTIVERSE_OUTPUTS, DIR_QC, MULTIVERSE_LOWPASS_HZ, TFR_MODE  # noqa: E402
+from src.config import (  # noqa: E402
+    DIR_SENS_FRONTAL,
+    MULTIVERSE_LOWPASS_HZ,
+    TFR_MODE,
+    participant_dir,
+    results_dir,
+)
 from src.multiverse_frontal import correlation_lines, subject_universe, universe_row  # noqa: E402
 
 KEYS = ["universe", "highpass_hz", "asr_mode", "iclabel_rule"]
@@ -56,7 +62,7 @@ HEADER = (
 
 def cohort_jobs() -> tuple[pd.DataFrame, list[tuple]]:
     """Specification-curve cohort rows and one job per (universe, subject)."""
-    path = DIR_MULTIVERSE_OUTPUTS / f"{DATASET_ARG}_universe_subject_contrasts.tsv"
+    path = participant_dir(DATASET_ARG) / f"{DATASET_ARG}_universe_subject_contrasts.tsv"
     subj = pd.read_csv(path, sep="\t", dtype={"subject": str})  # keep "001", not 1
     subj = subj[subj["in_speccurve_cohort"]].reset_index(drop=True)
     jobs = []
@@ -71,7 +77,9 @@ def cohort_jobs() -> tuple[pd.DataFrame, list[tuple]]:
 
 def build_table(subj: pd.DataFrame, results: list[dict]) -> tuple[pd.DataFrame, float]:
     """Return the 27-row table (sorted by stored contrast) and the largest per-subject gap."""
-    stored = pd.read_csv(DIR_QC / f"{DATASET_ARG}_multiverse_universes.tsv", sep="\t")
+    stored = pd.read_csv(
+        results_dir(DATASET_ARG) / f"{DATASET_ARG}_multiverse_universes.tsv", sep="\t"
+    )
     stored = stored.set_index("universe")
     rows, gap = [], 0.0
     for key, g in subj.groupby(KEYS):
@@ -94,7 +102,7 @@ def main() -> None:
     with Pool(n_workers) as pool:
         results = pool.map(subject_universe, jobs, chunksize=1)
     table, gap = build_table(subj, results)
-    out = DIR_MULTIVERSE_OUTPUTS / f"{DATASET_ARG}_multiverse_frontal.tsv"
+    out = DIR_SENS_FRONTAL / f"{DATASET_ARG}_multiverse_frontal.tsv"
     with open(out, "w", newline="\n") as f:
         f.write(HEADER.format(mode=TFR_MODE, ds=DATASET_ARG, gap=gap))
         table.to_csv(f, sep="\t", index=False, float_format="%.4g", lineterminator="\n")
@@ -111,7 +119,7 @@ def main() -> None:
     lines += ["", "Universes with p >= 0.05: " + ", ".join(
         f"{k} {int((table[f'{k}_p'] >= 0.05).sum())}" for k in ("roi", "nofrontal", "narrow")
     )]  # fmt: skip
-    (DIR_QC / f"{DATASET_ARG}_multiverse_frontal.txt").write_text("\n".join(lines) + "\n")
+    (DIR_SENS_FRONTAL / f"{DATASET_ARG}_multiverse_frontal.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 

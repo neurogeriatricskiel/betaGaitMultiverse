@@ -1,5 +1,5 @@
 """
-prepana06_plotbetagait.py -- reference pipeline, stage 6: group ERSP figure.
+07_plot_betagait.py -- reference pipeline, stage 6: group ERSP figure.
 
 Purpose
     Group-average ROI ERSP (TFR_FMIN-PIPELINE_TFR_FMAX, 8-60 Hz) over the
@@ -15,11 +15,11 @@ Inputs
     datasets/<ds>/d04_gaitepochs/sub-*_cycles_kept.tsv
     datasets/<ds>/d03_clean/sub-*_desc-icaClean_concat_raw.fif (channel info)
 Outputs
-    results/figures/<ds>_betaersp_gait.png
+    figures/<ds>_betaersp_gait.png
 Manuscript
     Results, reference ERSP figure (Fig. treadmill / overground).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/prepana06_plotbetagait.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/07_plot_betagait.py
 """
 
 from pathlib import Path
@@ -28,7 +28,7 @@ import matplotlib
 import numpy as np
 from scipy.stats import ttest_rel
 
-from src.config import DATASET, DIR_FIGURES, DIR_QC, SUBJECTS
+from src.config import DATASET, DIR_FIGURES, SUBJECTS
 from src.ersp import load_reference_anchors
 from src.paths import get_dataset_dirs
 from src.qc import load_primary_cohort
@@ -39,9 +39,9 @@ def main() -> None:
     """Load the cohort's ERSP, print the displayed-cohort statistic and save the figure."""
     matplotlib.use("Agg")
     dirs = get_dataset_dirs(DATASET)
-    cohort = load_primary_cohort(DIR_QC) if DATASET == "jacobsen" else SUBJECTS
-    # Anchors the ERSP arrays were warped to (prepana05), so event lines match.
-    anchors = load_reference_anchors(dirs["ersp"])
+    cohort = load_primary_cohort() if DATASET == "jacobsen" else SUBJECTS
+    # Anchors the ERSP arrays were warped to (06_gaitcycles2tfr), so event lines match.
+    anchors = load_reference_anchors(dirs["anchors"])
     g = load_group(cohort, dirs, anchors)
     n_subjects = len(g["ersp"])
     if n_subjects == 0:

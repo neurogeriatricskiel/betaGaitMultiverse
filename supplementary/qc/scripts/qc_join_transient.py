@@ -29,15 +29,16 @@ Inputs
     datasets/stepup/d00_raw/ (bad-channel recomputation)
     datasets/stepup/d02_prep/sub-*_concat_raw.fif, sub-*_preica_clean_epo.fif
     datasets/stepup/d03_clean/sub-*_desc-icaClean_concat_raw.fif
-    datasets/stepup/d04_gaitepochs/, d05_ersp/ (stored ERSP, ROI weights, frozen anchors)
+    datasets/stepup/d04_gaitepochs/, d05_ersp/ (stored ERSP, ROI weights)
+    results/stepup/group_gait_event_anchors_frozen.json
     datasets/stepup/d01_gaitevents/sub-*_cycles.tsv
     results/multiverse/stepup/branches/<subject>/<branch>/sub-*_desc-icaClean_<rule>_raw.fif
 Outputs
-    results/pipeline/stepup/qc/stepup_join_transient.txt, stepup_join_transient.tsv
+    supplementary/qc/results/stepup_join_transient.txt (group part)
 Manuscript
     Methods 2.3 (preprocessing; concatenation before filtering).
-Run
-    python scripts/qc/qc_join_transient.py [--reference-only]   (about 30 min, about 3 GB RAM)
+Run ([--reference-only]   (about 30 min, about 3 GB RAM)
+    python supplementary/qc/scripts/qc_join_transient.py
 """
 
 import os
@@ -60,6 +61,7 @@ from src.averaging_order import (  # noqa: E402
 from src.continuous_tfr import continuous_ersp  # noqa: E402
 from src.ersp import load_group_anchors, load_reference_anchors, phase_split_indices  # noqa: E402
 from src.multiverse_frontal import beta_phase_maps  # noqa: E402
+from src.participant_split import write_split  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
 from src.pipeline_steps import load_and_concatenate  # noqa: E402
 from src.reference_ersp import FREQS, N_CYCLES  # noqa: E402
@@ -208,7 +210,7 @@ def multiverse_lines(table: pd.DataFrame, dirs: dict) -> list[str]:
     """Early-cycle removal per 0.5 Hz universe, cached subjects with the largest ratio."""
     cached = [s for s in table.sort_values("max_ratio_pm3s", ascending=False)["subject"]
               if any((config.DIR_MULTIVERSE / "branches" / s).glob("*"))]  # fmt: skip
-    anchors = load_group_anchors(dirs["ersp"])
+    anchors = load_group_anchors(dirs["anchors"])
     lines = [
         "",
         f"Multiverse, {MULTIVERSE_HIGHPASS_HZ:g} Hz universes (float32 caches), Cz-ROI contrast "
@@ -266,15 +268,15 @@ def group_lines(table: pd.DataFrame) -> list[str]:
 def main() -> None:
     """Measure every reference subject, then the multiverse subjects, and write both files."""
     dirs = get_dataset_dirs("stepup")
-    anchors = load_reference_anchors(dirs["ersp"])
+    anchors = load_reference_anchors(dirs["anchors"])
     phase_idx = phase_split_indices(anchors, n_points=config.TFR_N_POINTS)
     rows = []
     for s in reference_cohort("stepup", dirs):
         rows.append(subject_row(s, dirs, anchors, phase_idx))
         print(f"sub-{s} done", flush=True)
     table = pd.DataFrame(rows)
-    table.to_csv(config.DIR_QC / "stepup_join_transient.tsv", sep="\t", index=False,
-                 float_format="%.4g", lineterminator="\n")  # fmt: skip
+    tsv = config.participant_dir("stepup") / "stepup_join_transient.tsv"
+    table.to_csv(tsv, sep="\t", index=False, float_format="%.4g", lineterminator="\n")
     sf = config.TARGET_SFREQ
     lines = [
         "TREADMILL STAND/CS JOIN (concatenated before filtering)",
@@ -292,12 +294,12 @@ def main() -> None:
         f"{int(table.bads_change.sum())}/{len(table)} subjects; join epoch kept for the ICA fit: "
         f"{int((table.join_epoch_drop_log == '').sum())}/{len(table)}",
     ]
-    out = config.DIR_QC / "stepup_join_transient.txt"
+    out = config.participant_dir("stepup") / "stepup_join_transient.txt"
     if "--reference-only" in sys.argv[1:]:
         lines += carried_multiverse_lines(out)
     else:
         lines += multiverse_lines(table, dirs)
-    out.write_text("\n".join(lines) + "\n")
+    write_split("\n".join(lines) + "\n", config.DIR_QC / out.name, out)
     print("\n".join(lines))
 
 

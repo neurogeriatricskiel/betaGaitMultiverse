@@ -1,8 +1,8 @@
 """
-mulana02_run_multiverse.py -- multiverse, step 2: run all universes.
+11_run_multiverse.py -- multiverse, step 2: run all universes.
 
 Purpose
-    Run every universe script created by mulana01 sequentially
+    Run every universe script created by 10_create_multiverse sequentially
     (COMET Multiverse.run(parallel=1)). Each universe processes
     MULTIVERSE_SUBJECTS through src.multiverse_pipeline (ICA cached per
     (highpass_hz, asr_mode) branch under results/multiverse/<ds>/branches/).
@@ -16,7 +16,7 @@ Outputs
 Manuscript
     Methods 2.7 (multiverse).
 Run
-    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/mulana02_run_multiverse.py
+    BETAGAIT_DATASET=<stepup|jacobsen> python scripts/11_run_multiverse.py
     Runtime: ~16 h treadmill; longer overground (longer recordings).
 """
 
@@ -26,7 +26,7 @@ from src.config import DIR_MULTIVERSE_COMET, MULTIVERSE_NAME
 
 
 def get_multiverse() -> Multiverse:
-    """Return the COMET handle on this dataset's multiverse (same path= as mulana01/03)."""
+    """Return the COMET handle on this dataset's multiverse (same path= as 10 and 12)."""
     return Multiverse(name=MULTIVERSE_NAME, path=str(DIR_MULTIVERSE_COMET))
 
 
