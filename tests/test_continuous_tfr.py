@@ -108,7 +108,7 @@ def test_per_cycle_path_reproduces_stored_arrays(dataset, subject):
     anchors = (
         tuple(config_jacobsen.REFERENCE_WARP_ANCHORS_PCT)
         if dataset == "jacobsen"
-        else load_group_anchors(dirs["ersp"])
+        else load_group_anchors(dirs["anchors"])
     )
     raw = mne.io.read_raw_fif(clean, preload=True, verbose=False)
     segments = np.load(dirs["gaitepochs"] / f"sub-{subject}_gait_segments.npy", allow_pickle=True)

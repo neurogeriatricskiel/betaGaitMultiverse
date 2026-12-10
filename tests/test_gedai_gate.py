@@ -1,4 +1,4 @@
-"""The GEDAI gate uses only the rows with role == primary (scripts/qc/qc_gedai_gate.py)."""
+"""The GEDAI gate uses only the rows with role == primary (supplementary/gedai/qc_gedai_gate.py)."""
 
 import importlib.util
 import io
@@ -27,7 +27,7 @@ S2\tprimary\t3\twalking_trim\twhole\tmedian\t90.0
 def gate(monkeypatch):
     """Load the script as a module without running it."""
     monkeypatch.setenv("BETAGAIT_DATASET", "stepup")
-    path = ROOT / "scripts" / "qc" / "qc_gedai_gate.py"
+    path = ROOT / "supplementary" / "gedai" / "qc_gedai_gate.py"
     spec = importlib.util.spec_from_file_location("qc_gedai_gate", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

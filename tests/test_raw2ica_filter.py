@@ -1,4 +1,4 @@
-"""prepana02 passes each dataset's configured band-pass to the filter (synthetic data)."""
+"""02_raw2ica passes each dataset's configured band-pass to the filter (synthetic data)."""
 
 import importlib.util
 import os
@@ -16,13 +16,13 @@ class _StopError(Exception):
     pass
 
 
-def _load_prepana02(dataset):
+def _load_raw2ica(dataset):
     os.environ["BETAGAIT_DATASET"] = dataset
     os.environ.pop("BETAGAIT_USE_ASR", None)
     for name in [m for m in sys.modules if m == "src" or m.startswith("src.")]:
         del sys.modules[name]
     spec = importlib.util.spec_from_file_location(
-        f"prepana02_{dataset}", Path(__file__).parents[1] / "scripts" / "prepana02_raw2ica.py"
+        f"raw2ica_{dataset}", Path(__file__).parents[1] / "scripts" / "02_raw2ica.py"
     )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -42,7 +42,7 @@ def _synthetic_raw(subject, raw_dir):
 
 @pytest.mark.parametrize("dataset", ["stepup", "jacobsen"])
 def test_filter_arguments(dataset, monkeypatch, tmp_path):
-    p02 = _load_prepana02(dataset)
+    p02 = _load_raw2ica(dataset)
     assert p02.filter_settings() == (EXPECTED[dataset][0][0], EXPECTED[dataset][1][1])
 
     calls = []
