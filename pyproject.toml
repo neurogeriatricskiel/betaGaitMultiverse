@@ -34,7 +34,14 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 100
 target-version = "py313"
-extend-exclude = ["results", "datasets", "docs", "scripts/diag"]
+extend-exclude = [
+    "results",
+    "datasets",
+    "docs",
+    "supplementary/qc/notebooks",
+    "explorer/build",  # page code (HTML/JS) is embedded in the scripts
+    "archive",  # gitignored: participant-level files, diagnostics, restructure records
+]
 
 [tool.ruff.lint]
 # pycodestyle, pyflakes, import order, bugbear, pyupgrade, pep8-naming, docstrings.
@@ -46,7 +53,7 @@ convention = "numpy"
 [tool.ruff.lint.per-file-ignores]
 # COMET analysis template: {{ ... }} placeholders are rendered by Jinja and the
 # function body is copied into every universe script (no docstring there).
-"scripts/mulana01_create_multiverse.py" = ["F821", "D103"]
+"scripts/10_create_multiverse.py" = ["F821", "D103"]
 # Tests: descriptive test names instead of docstrings.
 "tests/*" = ["D"]
 # Manuscript notation: anchors A_lto/A_lhs/A_rto, left/right signals L_/R_signal.
@@ -57,3 +64,4 @@ convention = "numpy"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+norecursedirs = ["archive", "datasets", ".venv", "results"]
