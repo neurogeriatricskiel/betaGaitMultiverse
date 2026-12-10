@@ -6,22 +6,27 @@ preprocessing? This repository computes the per-subject double-stance - swing
 beta contrast in two independent datasets (treadmill and overground walking)
 with a fixed reference pipeline per dataset, and repeats it over the same
 27-universe preprocessing multiverse (high-pass x ASR x IC rule) in both
-(Steegen et al. 2016; Clayson et al. 2021).
+(Steegen et al., 2016; Clayson et al., 2021).
 
-Main results: treadmill t(16) = 5.13 (n = 17); overground primary cohort
-t(13) = 3.50 (n = 14 independent recordings); 27 / 27 universes p < 0.05 in
+Main results: treadmill t(16) = 5.10 (n = 17); overground primary cohort
+t(13) = 3.51 (n = 14 independent recordings); 27 / 27 universes p < .05 in
 each dataset.
+
+An interactive page shows all 27 universes of both datasets at the group level:
+[`explorer/multiverse_explorer.html`](explorer/multiverse_explorer.html) (see `explorer/README.md`).
 
 ## Datasets
 
 | Key | Label | Source | Access | Format, events |
 |---|---|---|---|---|
-| `stepup` | treadmill | stepUpAms, VU Amsterdam: treadmill walking, separate standing (STAND) and constant-speed walking (CS) recordings | not distributed with this repository (see Open items) | BIDS BrainVision; gait events detected from optical motion capture |
-| `jacobsen` | overground | Jacobsen et al. 2020, OpenNeuro [ds003039](https://openneuro.org/datasets/ds003039) ("A walk in the park?"): outdoor walking, steady even-terrain segment | public; `python scripts/setup/00_download_openneuro_dataset.py` | BIDS EEGLAB; gait events from the dataset's events.tsv |
+| `stepup` | treadmill | StepuP: treadmill walking, separate standing (STAND) and constant-speed walking (CS) recordings; StepuP protocol: van Leeuwen et al. (2026) | not public (see Data access) | BIDS BrainVision; gait events detected from optical motion capture |
+| `jacobsen` | overground | Overground walking data of Jacobsen et al. (2022): OpenNeuro [ds003039](https://openneuro.org/datasets/ds003039) version 1.0.2 (Jacobsen et al., 2025, dataset): outdoor walking, steady even-terrain segment | public; `python scripts/00_download_openneuro_dataset.py` | BIDS EEGLAB; gait events from the dataset's events.tsv |
+
+**Data access.** Treadmill: The StepuP dataset is not publicly available. It will be released once the project is completed. This repository contains group-level results only; participant-level files are not distributed. Overground: public OpenNeuro dataset ds003039, version 1.0.2 (Jacobsen et al., 2025), downloaded by `scripts/00_download_openneuro_dataset.py`.
 
 Place the raw data in `datasets/<key>/d00_raw/` (BIDS root). Every later stage
 writes to `datasets/<key>/d01_...` to `d05_...` and `d00_qc/`; `datasets/` is
-not tracked. Overground caveats: three duplicate-recording groups at the
+git-ignored. Overground caveats: three duplicate-recording groups at the
 source (handled by the primary cohort) and sub-019 truncated at the source;
 see `docs/cohorts.md`.
 
@@ -34,14 +39,15 @@ uv venv --python 3.13
 .venv\Scripts\activate          # Windows; macOS/Linux: source .venv/bin/activate
 uv pip install -e .             # runtime dependencies, exact versions (pyproject.toml)
 uv pip install -e ".[dev]"      # + pytest, ruff
-uv pip install -e ".[gedai]"    # + gedai, only for scripts/qc/qc_gedai_gate.py
+uv pip install -e ".[gedai]"    # + gedai, only for supplementary/gedai/qc_gedai_gate.py
 ```
 
 `uv.lock` records the full resolved environment. `docs/environment_used.txt`
 is the `uv pip freeze` of the environment that produced every stored result:
 the direct dependencies equal the pins in `pyproject.toml`; some transitive
-packages are older than in `uv.lock`. Stage 5 rerun for S1 and sub-001 in an
+packages are older than in `uv.lock`. Stage 06 rerun for S1 and sub-001 in an
 environment built from `uv.lock` gives bit-identical ERSP arrays (2026-10-16).
+`docs/reproducibility.md` lists what can be rerun from this repository alone and what needs the data.
 
 ## How to run
 
@@ -52,80 +58,88 @@ overground SD 20); `BETAGAIT_DATASETS_DIR` points all data inputs and outputs
 to another folder (used to rerun a stage for one subject without touching
 `datasets/`).
 
-```bash
-# 1. Reference pipeline, per dataset (stages 1-7; prepana02-05 accept one subject ID)
-BETAGAIT_DATASET=stepup   python scripts/main_script_eegpipeline.py
-BETAGAIT_DATASET=jacobsen python scripts/main_script_eegpipeline.py
+Scripts are numbered in run order. `05_freeze_gait_anchors.py` is run by hand only
+(it asks before overwriting the frozen anchors in `results/<key>/`), so the reference
+pipeline driver runs 01-04 and 06-08.
 
-# 2. Supplementary reference figures
-python scripts/prepana06b_plot_gpm_supplement.py                        # overground only
-BETAGAIT_DATASET=<key> python scripts/prepana06c_plot_roi_filter_supplement.py
+```bash
+# 0. Overground raw data
+python scripts/00_download_openneuro_dataset.py
+
+# 1. Reference pipeline, per dataset (01-04, 06-08; stages 02-06 accept one subject ID)
+BETAGAIT_DATASET=stepup   python scripts/run_reference_pipeline.py
+BETAGAIT_DATASET=jacobsen python scripts/run_reference_pipeline.py
+
+# 2. Tables of the main results
+BETAGAIT_DATASET=<key> python scripts/09_build_tables.py
 
 # 3. Multiverse, per dataset
-BETAGAIT_DATASET=<key> python scripts/main_script_multiverse.py         # mulana01-03 (--force restarts)
-BETAGAIT_DATASET=<key> python scripts/mulana04_zoom_universes.py
-python scripts/mulana05_lowpass40_supplement.py                         # treadmill only
+BETAGAIT_DATASET=<key> python scripts/run_multiverse.py         # 10-12 (--force restarts)
+BETAGAIT_DATASET=<key> python scripts/13_zoom_universes.py
+python scripts/14_plot_multiverse_sankey.py                    # design figure, both datasets
 
-# 4. QC tables and checks (one script per question; see the QC READMEs)
-BETAGAIT_DATASET=<key> python scripts/qc/qc_build_tables.py
-BETAGAIT_DATASET=<key> python scripts/qc/qc_applied_settings.py
-BETAGAIT_DATASET=<key> python scripts/qc/qc_baseline_window.py
-BETAGAIT_DATASET=<key> python scripts/qc/qc_universe_subject_contrasts.py
-python scripts/qc/qc_jacobsen_duplicate_audit.py                        # overground cohorts
-python scripts/qc/qc_averaging_order.py [stepup]                        # default overground
-python scripts/qc/qc_log_averaging_bias.py
-python scripts/qc/qc_gpm_band_check.py
-python scripts/qc/qc_gedai_gate.py [all]                                # treadmill; needs the gedai extra
-python scripts/qc/qc_join_transient.py                                  # treadmill
-BETAGAIT_DATASET=<key> python scripts/qc/qc_roi_channel_sensitivity.py  # + supplementary ROI table, topography
-BETAGAIT_DATASET=<key> python scripts/qc/qc_ica_audit.py
-BETAGAIT_DATASET=<key> python scripts/qc/qc_heelstrike_locked.py
+# 4. Supplementary analyses (one script per question; see supplementary/README.md)
+python supplementary/sensitivity/averaging_order/plot_gpm_supplement.py           # overground only
+BETAGAIT_DATASET=<key> python supplementary/sensitivity/roi_definition/plot_roi_filter_topo.py
+python supplementary/sensitivity/lowpass40/lowpass40_supplement.py                # treadmill only
+BETAGAIT_DATASET=<key> python supplementary/qc/scripts/qc_applied_settings.py
+BETAGAIT_DATASET=<key> python supplementary/qc/scripts/qc_baseline_window.py
+BETAGAIT_DATASET=<key> python supplementary/qc/scripts/qc_universe_subject_contrasts.py
+BETAGAIT_DATASET=<key> python supplementary/qc/scripts/qc_ica_audit.py
+python supplementary/qc/scripts/qc_jacobsen_duplicate_audit.py                    # overground cohorts
+python supplementary/qc/scripts/qc_join_transient.py                              # treadmill
+python supplementary/sensitivity/averaging_order/qc_averaging_order.py [stepup]   # default overground
+python supplementary/sensitivity/averaging_order/qc_log_averaging_bias.py
+python supplementary/sensitivity/averaging_order/qc_gpm_band_check.py
+BETAGAIT_DATASET=<key> python supplementary/sensitivity/roi_definition/qc_roi_channel_sensitivity.py
+BETAGAIT_DATASET=<key> python supplementary/sensitivity/frontal_components/qc_heelstrike_locked.py
+python supplementary/sensitivity/frontal_components/qc_multiverse_frontal.py <key> [n_workers]
+python supplementary/gedai/qc_gedai_gate.py [all]                                 # treadmill; needs the gedai extra
 ```
 
-`scripts/freeze_gait_anchors.py` recomputes the frozen gait-event anchors and
-is run by hand only (it asks before overwriting).
-
-**Runtimes** (one Windows workstation): treadmill stage 2 about 5 min per
-subject; overground stage 2 1.5-2 h per subject (run `prepana02 <subject>`,
-one subject per process); stages 3-5 a few minutes per subject; multiverse
-about 16 h treadmill, longer overground; `mulana04` 40-45 min per dataset on
+**Runtimes** (one Windows workstation): treadmill stage 02 about 5 min per
+subject; overground stage 02 1.5-2 h per subject (run `02_raw2ica <subject>`,
+one subject per process); stages 03-06 a few minutes per subject; multiverse
+about 16 h treadmill, longer overground; `13_zoom_universes` 40-45 min per dataset on
 the first run, seconds afterwards (cached panel arrays);
 `qc_averaging_order.py` about 25 min per dataset; `qc_log_averaging_bias.py` about
-10 min; everything else under a minute.
+10 min; `qc_ica_audit.py` about 15 s per treadmill and 1 min per overground subject;
+`qc_join_transient.py` about 30 min; `qc_multiverse_frontal.py` about 40 min treadmill with 4
+workers, longer overground; `qc_gedai_gate.py` about 60 min per subject; everything else
+under a few minutes.
 
 **Determinism:** AutoReject and ICA use `RANDOM_STATE = 42`; gait-event
 anchors are frozen files (treadmill reference and both multiverses) or fixed
-values (overground reference, 18 / 50 / 68 %). Rerunning stages 1-5 for one subject reproduces the
+values (overground reference, 18 / 50 / 68 %). Rerunning stages 01-06 for one subject reproduces the
 stored outputs bit for bit, and regenerating any figure from the stored data
 gives a byte-identical PNG. Intermediate `.fif` files are float32 (MNE
 default); see `docs/decisions.md`.
 
 ## Repository map
 
-```
-scripts/           one script per step; header = purpose, inputs, outputs, manuscript section, run
-  prepana01-07_*.py      reference pipeline stages (gait events, preprocessing + ICA, ICLabel,
-                         gait-cycle segments, TFR + ERSP, group figure, group statistic)
-  prepana06b/06c_*.py    supplementary figures (GPM, ROI weights)
-  mulana01-05_*.py       multiverse (create, run, specification curve, zoom figure, 40 Hz supplement)
-  main_script_*.py       run the reference pipeline / the multiverse in order
-  freeze_gait_anchors.py by hand only
-  qc/                    QC scripts whose outputs are reported
-  setup/                 dataset download
-  diag/                  local diagnostics (not tracked)
-src/               analysis code imported by the scripts (module table below)
-tests/             pytest, synthetic data only (< 1 min)
-docs/              decisions.md, figures.md, cohorts.md, parameters.md, environment_used.txt, literature/
-results/
-  figures/                      main-text figures
-  supplementary/                supplementary figures and the 40 Hz table
-  pipeline/<key>/qc/            statistics and QC tables (README inside)
-  multiverse/<key>/outputs/     per-universe, per-subject table; zoom cache (tracked)
-  multiverse/<key>/comet/, branches/   COMET state and ICA caches (not tracked)
-  multiverse/stepup_40hz_archive/      earlier 40 Hz treadmill run (read-only, not tracked)
-datasets/          raw and processed data (not tracked)
-logs/              run logs (not tracked)
-```
+Every folder has a README.md.
+
+| Folder | Contents |
+|---|---|
+| [`scripts/`](scripts/) | Numbered stage scripts 00-14 and the two drivers |
+| [`src/`](src/) | Analysis code imported by the scripts; [`src/config.py`](src/config.py) holds every parameter and path; [`nodes/`](src/nodes/) |
+| [`figures/`](figures/) | Main-text figures and the multiverse Sankey; the README holds the captions and figure -> script -> data |
+| [`results/`](results/) | Group-level results per dataset: [`stepup/`](results/stepup/), [`jacobsen/`](results/jacobsen/) |
+| [`supplementary/`](supplementary/) | Supplementary analyses: [`qc/`](supplementary/qc/), [`gedai/`](supplementary/gedai/), [`sensitivity/<topic>/`](supplementary/sensitivity/), [`legacy_per_cycle/`](supplementary/legacy_per_cycle/) |
+| [`explorer/`](explorer/) | Interactive multiverse page [`multiverse_explorer.html`](explorer/multiverse_explorer.html), its group-level [`data/`](explorer/data/) and [`build/`](explorer/build/) scripts |
+| [`docs/`](docs/) | Decisions, parameters, cohorts, reproducibility guide, environment, [`literature/`](docs/literature/) |
+| [`tests/`](tests/) | pytest |
+
+Local only (git-ignored, not distributed): `datasets/` (raw and processed data),
+`results/multiverse/` (COMET state, ICA branch caches, 40 Hz treadmill run) and `archive/`
+(participant-level outputs and local records).
+
+Per-participant outputs (one row or line per participant) are written to
+`archive/participant_level/<key>/` (`src.config.DIR_PARTICIPANT`), which is git-ignored.
+Text reports that mix group and participant lines are written twice
+(`src/participant_split.py`): the full report to the archive and a public copy in which each
+per-participant block is replaced by one pointer line; every number in the public copy is
+copied from the full report.
 
 ## How the scripts and data fit together
 
@@ -135,25 +149,25 @@ path below.
 ```mermaid
 flowchart TD
     CFG["src/config.py, config_stepup.py,<br/>config_jacobsen.py: all parameters and paths"]:::cfg
-    DL["scripts/setup/00_download_openneuro_dataset.py<br/>overground only"]:::script
+    DL["scripts/00_download_openneuro_dataset.py<br/>overground only"]:::script
     RAW[("datasets/DATASET/d00_raw<br/>BIDS EEG, events, electrodes, motion")]:::data
     DL --> RAW
     CFG -.-> REF
     CFG -.-> MV
 
-    subgraph REF["Reference pipeline<br/>scripts/main_script_eegpipeline.py"]
-        P1["prepana01<br/>gait events"]:::events
+    subgraph REF["Reference pipeline<br/>scripts/run_reference_pipeline.py"]
+        P1["01_prep_gaitevents<br/>gait events"]:::events
         D1[("d01_gaitevents<br/>events.tsv, cycles.tsv")]:::data
-        P2["prepana02<br/>preprocessing, AutoReject, ICA fit"]:::eeg
+        P2["02_raw2ica<br/>preprocessing, AutoReject, ICA fit"]:::eeg
         D2[("d02_prep<br/>concat_raw.fif, preica_clean_epo.fif, ica.fif")]:::data
-        P3["prepana03<br/>ICLabel, apply ICA"]:::eeg
+        P3["03_ica2clean<br/>ICLabel, apply ICA"]:::eeg
         D3[("d03_clean<br/>desc-icaClean_concat_raw.fif, clean-ica.fif")]:::data
-        P4["prepana04<br/>cut gait cycles"]:::analysis
+        P4["04_clean2gaitcycles<br/>cut gait cycles"]:::analysis
         D4[("d04_gaitepochs<br/>gait_segments.npy, cycles_kept.tsv")]:::data
-        P5["prepana05<br/>TFR, time warp, ERSP"]:::analysis
+        P5["06_gaitcycles2tfr<br/>TFR, time warp, ERSP"]:::analysis
         D5[("d05_ersp, d05_roi_topo<br/>ersp_beta, double_stance, swing,<br/>roi_weights .npy")]:::data
-        P6["prepana06<br/>group figure"]:::analysis
-        P7["prepana07<br/>group statistic"]:::analysis
+        P6["07_plot_betagait<br/>group figure"]:::analysis
+        P7["08_betaphase_stats<br/>group statistic"]:::analysis
         P1 --> D1
         P2 --> D2 --> P3 --> D3
         D3 --> P4
@@ -166,24 +180,24 @@ flowchart TD
     RAW --> P1
     RAW --> P2
 
-    FZ["scripts/freeze_gait_anchors.py<br/>run by hand"]:::analysis
-    ANCH[("d05_ersp<br/>group_gait_event_anchors_frozen.json")]:::data
+    FZ["scripts/05_freeze_gait_anchors.py<br/>run by hand"]:::analysis
+    ANCH[("results/DATASET<br/>group_gait_event_anchors_frozen.json")]:::data
     D4 --> FZ --> ANCH
     ANCH -.->|"treadmill only"| P5
     CFG -.->|"overground: fixed 18 / 50 / 68 %"| P5
 
-    FIG1(["results/figures<br/>DATASET_betaersp_gait.png"]):::result
-    ST(["results/pipeline/DATASET/qc<br/>DATASET_betaphase_stats.txt"]):::result
+    FIG1(["figures<br/>DATASET_betaersp_gait.png"]):::result
+    ST(["results/DATASET<br/>DATASET_betaphase_stats.txt"]):::result
     P6 --> FIG1
     P7 --> ST
 
-    subgraph MV["Multiverse<br/>scripts/main_script_multiverse.py"]
-        M1["mulana01<br/>create 27 universe scripts"]:::mv
+    subgraph MV["Multiverse<br/>scripts/run_multiverse.py"]
+        M1["10_create_multiverse<br/>create 27 universe scripts"]:::mv
         C1[("comet/<br/>scripts/universe_*.py, multiverse_summary.csv,<br/>results/forking_paths.pkl")]:::data
-        M2["mulana02<br/>run 27 universes<br/>src/multiverse_pipeline.py"]:::mv
+        M2["11_run_multiverse<br/>run 27 universes<br/>src/multiverse_pipeline.py"]:::mv
         BR[("branches/, git-ignored<br/>ICA and preprocessed data<br/>per subject and branch")]:::data
         RES[("comet/results<br/>multiverse_results.pkl")]:::data
-        M3["mulana03<br/>specification curve"]:::mv
+        M3["12_speccurve<br/>specification curve"]:::mv
         M1 --> C1 --> M2
         M2 --> BR
         M2 --> RES
@@ -193,47 +207,36 @@ flowchart TD
     D1 --> M2
     ANCH -->|"both datasets"| M2
 
-    FIG2(["results/figures<br/>DATASET_speccurve.png"]):::result
+    FIG2(["figures<br/>DATASET_speccurve.png"]):::result
     M3 --> FIG2
-    M4["mulana04<br/>zoom: lowest, median, highest"]:::mv
-    ZA[("results/multiverse/DATASET/outputs<br/>DATASET_zoom_arrays.npz")]:::data
-    FIG3(["results/figures<br/>DATASET_multiverse_zoom.png"]):::result
+    M4["13_zoom_universes<br/>zoom: lowest, median, highest"]:::mv
+    ZA[("results/DATASET<br/>DATASET_zoom_arrays.npz")]:::data
+    FIG3(["figures<br/>DATASET_multiverse_zoom.png"]):::result
     RES --> M4
     BR --> M4
     ANCH --> M4
     D1 --> M4
     M4 --> ZA
     M4 --> FIG3
-    M5["mulana05<br/>40 Hz low-pass supplement, treadmill"]:::mv
-    ARCH[("results/multiverse/stepup_40hz_archive<br/>git-ignored, local")]:::data
-    SUP2(["results/supplementary<br/>40 Hz table and specification curve"]):::result
-    RES --> M5
-    ARCH --> M5
-    M5 --> SUP2
+    SK["14_plot_multiverse_sankey<br/>design of the 27 universes"]:::mv
+    FIG4(["figures<br/>multiverse_sankey.png / .svg / .pdf"]):::result
+    CFG -.-> SK --> FIG4
 
     QC0[("datasets/DATASET/d00_qc<br/>per-subject QC json")]:::data
-    QCB["scripts/qc/qc_build_tables.py"]:::qc
-    QCT(["results/pipeline/DATASET/qc<br/>subject QC, exclusions, cohorts,<br/>parameters, universes"]):::result
+    QCB["scripts/09_build_tables.py"]:::qc
+    QCT(["results/DATASET<br/>cohorts, parameters, universes"]):::result
     REF -->|"QC json per stage"| QC0
     QC0 --> QCB --> QCT
     RES --> QCB
 
-    QCX["scripts/qc/ checks<br/>applied settings, baseline window,<br/>duplicate audit, averaging order,<br/>bias simulation, GPM bands,<br/>ROI sensitivity, ICA audit,<br/>heel-strike average, GEDAI gate,<br/>STAND/CS join"]:::qc
-    QCXO(["results/pipeline/DATASET/qc<br/>results/supplementary<br/>reports, tables, figures"]):::result
+    QCX["supplementary/ scripts<br/>QC, GEDAI gate, sensitivity analyses"]:::qc
+    QCXO(["supplementary/*/results<br/>group reports, tables, figures"]):::result
     RAW --> QCX
     D3 --> QCX
     D5 --> QCX
+    RES --> QCX
+    BR --> QCX
     QCX --> QCXO
-
-    QCM["scripts/qc/ multiverse tables<br/>universe-by-subject contrasts,<br/>frontal diagnostic"]:::qc
-    QCMO(["results/multiverse/DATASET/outputs<br/>.tsv tables"]):::result
-    RES --> QCM
-    BR --> QCM
-    QCM --> QCMO
-
-    SUP["prepana06b, prepana06c<br/>GPM, ROI filter maps"]:::analysis
-    SUPO(["results/supplementary<br/>jacobsen_gpm_gait.png,<br/>DATASET_roi_filter_topo.png"]):::result
-    D5 --> SUP --> SUPO
 
     classDef cfg fill:#f5f5f0,stroke:#5B7C8D,color:#1B2A33
     classDef script fill:#ffffff,stroke:#5B7C8D,color:#1B2A33
@@ -255,77 +258,101 @@ and configuration. File names in the boxes omit the `sub-<ID>_` prefix.
 
 | # | Script | Reads | Writes | Folder |
 |---|---|---|---|---|
-| 1 | `prepana01_prep_gaitevents.py` | Raw gait events: motion capture (treadmill), `events.tsv` (overground) | `events.tsv`, `cycles.tsv` (one row per stride: RHS, LTO, LHS, RTO); gait QC plots (treadmill); `gait_events_qc.json` | `datasets/DATASET/d01_gaitevents`, `d00_qc` |
-| 2 | `prepana02_raw2ica.py` | `d00_raw` | `concat_raw.fif` (standing and walking, filtered, bad channels interpolated, ASR as configured, average reference), `preica_clean_epo.fif` (AutoReject epochs), `ica.fif`, montage and IC plots; `preprocessing_qc.json` | `d02_prep`, `d00_qc` |
-| 3 | `prepana03_ica2clean.py` | `d02_prep` | Preprocessed data after ICLabel selection and ICA (`desc-icaClean_concat_raw.fif`), `clean-ica.fif`; `ica_qc.json` | `d03_clean`, `d00_qc` |
-| 4 | `prepana04_clean2gaitcycles.py` | `d03_clean`, `d01_gaitevents/cycles.tsv` | Gait-cycle segments RHS to RHS (`gait_segments.npy`, `gait_sfreq.npy`), `cycles_kept.tsv`; `gait_epochs_qc.json` | `d04_gaitepochs`, `d00_qc` |
-| 5 | `prepana05_gaitcycles2tfr.py` | `d04_gaitepochs`, standing segment from `d03_clean`, warp anchors (treadmill: frozen file; overground: fixed 18 / 50 / 68 % from the configuration) | `ersp_beta.npy`, `ersp_double_stance.npy`, `ersp_swing.npy`, `roi_weights.npy`; ROI weight plot; `ersp_qc.json` | `d05_ersp`, `d05_roi_topo`, `d00_qc` |
-| 6 | `prepana06_plotbetagait.py` | `d05_ersp`, `d04_gaitepochs/cycles_kept.tsv`, `d03_clean` (channel positions); overground primary cohort | `DATASET_betaersp_gait.png` | `results/figures` |
-| 7 | `prepana07_betaphase_stats.py` | `d05_ersp` (double stance, swing, ROI weights) | `DATASET_betaphase_stats.txt` | `results/pipeline/DATASET/qc` |
-| by hand | `freeze_gait_anchors.py` | `d04_gaitepochs/cycles_kept.tsv` | `group_gait_event_anchors_frozen.json` | `d05_ersp` |
-| - | `main_script_eegpipeline.py` | - | Runs 1 to 7 in order; finished subjects are skipped on rerun | - |
-| setup | `setup/00_download_openneuro_dataset.py` | OpenNeuro ds003039 (network) | Overground raw data (BIDS) | `datasets/jacobsen/d00_raw` |
+| 00 | `00_download_openneuro_dataset.py` | OpenNeuro ds003039 (network) | Overground raw data (BIDS) | `datasets/jacobsen/d00_raw` |
+| 01 | `01_prep_gaitevents.py` | Raw gait events: motion capture (treadmill), `events.tsv` (overground) | `events.tsv`, `cycles.tsv` (one row per stride: RHS, LTO, LHS, RTO); gait QC plots (treadmill); `gait_events_qc.json` | `datasets/DATASET/d01_gaitevents`, `d00_qc` |
+| 02 | `02_raw2ica.py` | `d00_raw` | `concat_raw.fif` (standing and walking, filtered, bad channels interpolated, ASR as configured, average reference), `preica_clean_epo.fif` (AutoReject epochs), `ica.fif`, montage and IC plots; `preprocessing_qc.json` | `d02_prep`, `d00_qc` |
+| 03 | `03_ica2clean.py` | `d02_prep` | Preprocessed data after ICLabel selection and ICA (`desc-icaClean_concat_raw.fif`), `clean-ica.fif`; `ica_qc.json` | `d03_clean`, `d00_qc` |
+| 04 | `04_clean2gaitcycles.py` | `d03_clean`, `d01_gaitevents/cycles.tsv` | Gait-cycle segments RHS to RHS (`gait_segments.npy`, `gait_sfreq.npy`), `cycles_kept.tsv`; `gait_epochs_qc.json` | `d04_gaitepochs`, `d00_qc` |
+| 05, by hand | `05_freeze_gait_anchors.py` | `d04_gaitepochs/cycles_kept.tsv` | `group_gait_event_anchors_frozen.json` | `results/DATASET` |
+| 06 | `06_gaitcycles2tfr.py` | `d04_gaitepochs`, standing segment from `d03_clean`, warp anchors (treadmill: frozen file; overground: fixed 18 / 50 / 68 % from the configuration) | `ersp_beta.npy`, `ersp_double_stance.npy`, `ersp_swing.npy`, `roi_weights.npy`; ROI weight plot; `ersp_qc.json` | `d05_ersp`, `d05_roi_topo`, `d00_qc` |
+| 07 | `07_plot_betagait.py` | `d05_ersp`, `d04_gaitepochs/cycles_kept.tsv`, `d03_clean` (channel positions); overground primary cohort | `DATASET_betaersp_gait.png` | `figures` |
+| 08 | `08_betaphase_stats.py` | `d05_ersp` (double stance, swing, ROI weights) | `DATASET_betaphase_stats.txt` (group part; full report participant level) | `results/DATASET` |
+| 09 | `09_build_tables.py` | `d00_qc`, file headers, `multiverse_results.pkl` | Cohorts, parameters used, per-universe statistics (group); subject QC, exclusions, QC flags (participant level) | `results/DATASET`; `archive/participant_level/DATASET` |
+| - | `run_reference_pipeline.py` | - | Runs 01-04 and 06-08 in order; finished subjects are skipped on rerun | - |
 
 ### Multiverse
 
 | # | Script | Reads | Writes | Folder |
 |---|---|---|---|---|
-| 1 | `mulana01_create_multiverse.py` | Grid and cohorts in `src/config.py` | 27 `universe_*.py`, `multiverse_summary.csv`, `forking_paths.pkl` | `results/multiverse/DATASET/comet/scripts`, `comet`, `comet/results` |
-| 2 | `mulana02_run_multiverse.py` | Universe scripts, `d00_raw`, `d01_gaitevents/cycles.tsv`, frozen anchors (both datasets) | ICA and preprocessed data per subject and branch; `multiverse_results.pkl` | `results/multiverse/DATASET/branches` (git-ignored), `comet/results` |
-| 3 | `mulana03_visualize_multiverse.py` | `multiverse_results.pkl` | `DATASET_speccurve.png` | `results/figures` |
-| 4 | `mulana04_zoom_universes.py` | `multiverse_results.pkl`, branch data, `cycles.tsv`, frozen anchors (both datasets) | `DATASET_multiverse_zoom.png`, `DATASET_zoom_arrays.npz` (replots in seconds) | `results/figures`, `results/multiverse/DATASET/outputs` |
-| 5 | `mulana05_lowpass40_supplement.py` | Treadmill `multiverse_results.pkl` (60 Hz) and the 40 Hz archive | `stepup_multiverse_lowpass40_vs_60.tsv`, `stepup_speccurve_lowpass40.png` | `results/supplementary` |
-| - | `main_script_multiverse.py` | - | Runs mulana01 to mulana03 in order | - |
+| 10 | `10_create_multiverse.py` | Grid and cohorts in `src/config.py` | 27 `universe_*.py`, `multiverse_summary.csv`, `forking_paths.pkl` | `results/multiverse/DATASET/comet/scripts`, `comet`, `comet/results` (git-ignored) |
+| 11 | `11_run_multiverse.py` | Universe scripts, `d00_raw`, `d01_gaitevents/cycles.tsv`, frozen anchors (both datasets) | ICA and preprocessed data per subject and branch; `multiverse_results.pkl` | `results/multiverse/DATASET/branches`, `comet/results` (git-ignored) |
+| 12 | `12_speccurve.py` | `multiverse_results.pkl` | `DATASET_speccurve.png` | `figures` |
+| 13 | `13_zoom_universes.py` | `multiverse_results.pkl`, branch data, `cycles.tsv`, frozen anchors (both datasets) | `DATASET_multiverse_zoom.png`, `DATASET_zoom_arrays.npz` (replots in seconds) | `figures`, `results/DATASET` |
+| 14 | `14_plot_multiverse_sankey.py` | `MULTIVERSE_GRID` in `src/config.py` | `multiverse_sankey.png`, `.svg`, `.pdf` (replaces COMET's default node graph) | `figures` |
+| - | `run_multiverse.py` | - | Runs 10-12 in order | - |
 
-### QC and supplement
+### Supplementary analyses
 
-| Script | Question it answers | Output |
+Each folder has a README with the question, the script, the outputs and the manuscript section.
+
+| Script | Question it answers | Output folder |
 |---|---|---|
-| `qc/qc_build_tables.py` | Who was included, excluded and why? | Subject QC, exclusions, cohorts, parameters used, per-universe statistics, QC flags (`results/pipeline/DATASET/qc`) |
-| `qc/qc_applied_settings.py` | Do the saved data match the configuration? | `DATASET_applied_settings.tsv` |
-| `qc/qc_baseline_window.py` | How long are the standing and walking segments, and which baseline was used? | `DATASET_baseline_window.tsv` |
-| `qc/qc_jacobsen_duplicate_audit.py` | Which overground recordings are duplicates? | `jacobsen_dataquality_audit.txt`, `jacobsen_duplicate_recordings.txt` |
-| `qc/qc_averaging_order.py`, `qc/qc_log_averaging_bias.py` | Does the absolute ERSP level depend on the averaging order? | `DATASET_ersp_averaging_order.txt`, overground GPM comparison, simulation report |
-| `qc/qc_gpm_band_check.py` | Is the overground GPM effect in all beta sub-bands? | `jacobsen_gpm_band_check.txt` |
-| `qc/qc_roi_channel_sensitivity.py` | Does the contrast depend on the ROI or on frontal channels? | Report, per-channel table and frequency profile (`results/pipeline/DATASET/qc`); `DATASET_roi_sensitivity.tsv`, `DATASET_contrast_topography.png` (`results/supplementary`) |
-| `qc/qc_ica_audit.py`, `qc/qc_heelstrike_locked.py` | What did ICA keep at Fpz, and what is locked to heel strike? | `DATASET_ica_audit.txt`, `DATASET_heelstrike_locked.txt`, `.png` |
-| `qc/qc_universe_subject_contrasts.py`, `qc/qc_multiverse_frontal.py` | Can the specification curve be recomputed per subject, and does the contrast track frontal activity? | `DATASET_universe_subject_contrasts.tsv`, `DATASET_multiverse_frontal.tsv` (`results/multiverse/DATASET/outputs`), `DATASET_multiverse_frontal.txt` |
-| `qc/qc_gedai_gate.py` | Why was GEDAI not used as a node? | `stepup_gedai_gate_check.txt`, `stepup_gedai_gate.tsv` |
-| `qc/qc_join_transient.py` | Does the filter transient at the treadmill STAND/CS join affect the result? | `stepup_join_transient.txt`, `stepup_join_transient.tsv` |
-| `prepana06b_plot_gpm_supplement.py`, `prepana06c_plot_roi_filter_supplement.py` | Supplementary figures | `jacobsen_gpm_gait.png`, `DATASET_roi_filter_topo.png` (`results/supplementary`) |
+| `qc_applied_settings.py` | Do the saved data match the configuration? | `archive/participant_level/DATASET` (per participant) |
+| `qc_baseline_window.py` | How long are the standing and walking segments, and which baseline was used? | `archive/participant_level/DATASET` (per participant) |
+| `qc_ica_audit.py` | What did ICA keep at Fpz? | `supplementary/qc/results` (group part) |
+| `qc_jacobsen_duplicate_audit.py` | Which overground recordings are duplicates? | `results/jacobsen` (group statistics); full audit participant level |
+| `qc_join_transient.py` | Does the filter transient at the treadmill STAND/CS join affect the result? | `supplementary/qc/results` (group part) |
+| `qc_universe_subject_contrasts.py` | Can the specification curve be recomputed from per-subject values? | `archive/participant_level/DATASET` (per participant) |
+| `qc_gedai_gate.py` | Why was GEDAI not used as a node? | `supplementary/gedai/results` |
+| `qc_averaging_order.py`, `qc_log_averaging_bias.py` | Does the absolute ERSP level depend on the averaging order? | `supplementary/sensitivity/averaging_order/results` |
+| `qc_gpm_band_check.py` | Is the overground GPM effect in all beta sub-bands? | `supplementary/sensitivity/averaging_order/results` |
+| `plot_gpm_supplement.py` | Overground gait power modulation figure | `supplementary/sensitivity/averaging_order/results` |
+| `qc_roi_channel_sensitivity.py` | Does the contrast depend on the ROI or on frontal channels? | `supplementary/sensitivity/roi_definition/results` |
+| `plot_roi_filter_topo.py` | ROI filter weights figure | `supplementary/sensitivity/roi_definition/results` |
+| `qc_heelstrike_locked.py`, `qc_multiverse_frontal.py` | What is locked to heel strike, and does the contrast track frontal activity across universes? | `supplementary/sensitivity/frontal_components/results` |
+| `lowpass40_supplement.py` | Does a 40 Hz low-pass change the treadmill multiverse? | `supplementary/sensitivity/lowpass40/results` |
+
+`supplementary/sensitivity/warp/` holds the warp-anchor sensitivity table (group part), and
+`supplementary/legacy_per_cycle/` the group results of the superseded per-cycle TFR pipeline; see their READMEs.
+
+### Multiverse explorer (see `explorer/README.md`)
+
+| Script | What it does | Output |
+|---|---|---|
+| `build_explorer.py` (runs `assemble_v2.py`, `restyle.py`; template `build.py`) | Builds the explorer page from the group-level data only | `explorer/multiverse_explorer.html` |
+| `export.py` | Group-level bundles from stored results | `explorer/data/bundles/DATASET.json` |
+| `run_recompute.py` (runs `rc_job.py`, `rc_group.py`, `rc_positions.py`, `rc_summary.py`) | Recomputes the per-universe Cz ERSP / GPM and channel maps; needs the branch caches (not distributed) | `explorer/data/export_DATASET.json`, `ROI_sensitivity_DATASET.tsv`, `controls.json` |
+| `check.py`, `anon.py` | Number, p-format, size and contrast checks (headless Edge); anonymity scan | local checks folder |
+| `paths.py`, `run_guarded.py` | Locations; memory-guarded runner | - |
+
+All in `explorer/build/`.
 
 ## Modules in src/
 
 | Module | Purpose | Used by |
 |---|---|---|
-| `config.py` | Every shared parameter, grouped by Methods section; `python -m src.config [--markdown]` | all |
-| `config_stepup.py`, `config_jacobsen.py` | Per-dataset settings (subjects, filters, ASR, events) | `config.py` |
+| `config.py` | Every shared parameter, grouped by Methods section, and every output folder (`DIR_*`); `python -m src.config [--markdown]` | all |
+| `config_stepup.py`, `config_jacobsen.py` | Per-dataset settings (subjects, filters, ASR, events; overground cohorts) | `config.py` |
 | `paths.py` | Per-dataset data folders (`get_dataset_dirs`) | all stages |
-| `resume.py`, `stage_runner.py` | Skip a stage whose outputs are newer than its inputs; subject loop and command line | prepana01-05 |
-| `pipeline_steps.py` | Load and annotate raw data, filter, ASR, re-reference, AutoReject, ICA fit and application | prepana02-03, multiverse |
+| `participant_split.py` | Write a report twice: full (participant level, archive) and public (group lines) | stage 08, QC |
+| `resume.py`, `stage_runner.py` | Skip a stage whose outputs are newer than its inputs; subject loop and command line | stages 01-06 |
+| `pipeline_steps.py` | Load and annotate raw data, filter, ASR, re-reference, AutoReject, ICA fit and application | stages 02-03, multiverse |
 | `preprocessing.py` | Drop channels without valid data | `pipeline_steps.py` |
 | `nodes/asr_node.py`, `nodes/gedai_node.py` | ASR decision node; GEDAI node (evaluated, not used) | `pipeline_steps.py` |
-| `ica_utils.py` | ICLabel rules and IC topography plots | prepana02-03, multiverse |
-| `applied_settings.py` | Check that the saved files carry the configured settings | prepana02, `qc_applied_settings.py` |
-| `gait_events.py` | Gait events per subject (motion capture or events.tsv) | prepana01 |
-| `gait_cycles.py` | Gait-event detection, cycle extraction and gait QC | prepana01, `gait_events.py` |
-| `gait_segments.py` | Cut and save gait-cycle EEG segments | prepana04 |
-| `cycle_tfr.py` | Per-cycle Morlet TFR, edge crop, event indices, standing segment | stage 5, multiverse, QC |
-| `ersp.py` | Warp anchors, time warp, phase windows, beta band | stage 5-7, multiverse |
-| `spatial_filter.py` | Linear Cz-ROI weights | stage 5-7, multiverse |
-| `reference_ersp.py` | Per-subject reference ERSP: baseline, warp, phase averages, QC | prepana05 |
-| `reference_stats.py` | Per-subject phase beta values; paired t-test | prepana07, `duplicate_audit.py` |
-| `reference_figure.py` | Group ERSP figure | prepana06 |
-| `gpm.py` | Gait power modulation (cycle mean removed) | prepana06b, QC |
-| `multiverse_pipeline.py` | One subject through one multiverse branch; cached universe ERSP | universe scripts (mulana01-02), `multiverse_zoom.py` |
-| `multiverse_results.py` | Read the combined COMET results; per-universe statistics | mulana03-05, QC |
-| `spec_curve.py` | Specification-curve figure | mulana03, mulana05 |
-| `multiverse_zoom.py` | Lowest / median / highest universe figure | mulana04 |
+| `ica_utils.py` | ICLabel rules and IC topography plots | stages 02-03, multiverse |
+| `applied_settings.py` | Check that the saved files carry the configured settings | 02_raw2ica, `qc_applied_settings.py` |
+| `gait_events.py` | Gait events per subject (motion capture or events.tsv) | 01_prep_gaitevents |
+| `gait_cycles.py` | Gait-event detection, cycle extraction and gait QC | 01_prep_gaitevents, `gait_events.py` |
+| `gait_segments.py` | Cut and save gait-cycle EEG segments | 04_clean2gaitcycles |
+| `continuous_tfr.py` | Continuous-segment Morlet TFR (default `TFR_MODE`): walking segment +/- 3 s, cut per cycle; standing baseline | stage 06, multiverse, QC |
+| `cycle_tfr.py` | Per-cycle Morlet TFR (`TFR_MODE=per_cycle`), edge crop, event indices, standing segment | stage 06, multiverse, QC |
+| `ersp.py` | Warp anchors, time warp, phase windows, beta band | stages 06-08, multiverse |
+| `spatial_filter.py` | Linear Cz-ROI weights; topography geometry | stages 06-08, multiverse |
+| `reference_ersp.py` | Per-subject reference ERSP: baseline, warp, phase averages, QC | 06_gaitcycles2tfr |
+| `reference_stats.py` | Per-subject phase beta values; paired t-test | 08_betaphase_stats, `duplicate_audit.py` |
+| `reference_figure.py` | Group ERSP figure | 07_plot_betagait |
+| `gpm.py` | Gait power modulation (cycle mean removed) | plot_gpm_supplement, QC |
+| `multiverse_pipeline.py` | One subject through one multiverse branch; cached universe ERSP | universe scripts (10-11), `multiverse_zoom.py` |
+| `multiverse_results.py` | Read the combined COMET results; per-universe statistics | 09, 12-13, lowpass40 supplement, QC |
+| `spec_curve.py` | Specification-curve figure | 12_speccurve, lowpass40_supplement |
+| `multiverse_zoom.py` | Lowest / median / highest universe figure | 13_zoom_universes |
+| `multiverse_frontal.py` | Frontal diagnostics per universe | `qc_multiverse_frontal.py` |
 | `qc.py` | Per-subject QC records, QC flags, overground cohort loaders | all stages, QC |
-| `qc_tables.py` | Reviewer QC tables of one dataset | `qc_build_tables.py` |
+| `qc_tables.py` | Reviewer QC tables of one dataset | `09_build_tables.py` |
 | `duplicate_audit.py` | Overground raw-data and duplicate-recording audit | `qc_jacobsen_duplicate_audit.py` |
 | `averaging_order.py` | ERSP under our vs the source study's averaging order | `qc_averaging_order.py`, `qc_log_averaging_bias.py` |
 | `roi_diagnostics.py` | Channel-level beta contrast, ROI sensitivity variants, ICA back-projection, heel-strike-locked averages | `qc_roi_channel_sensitivity.py`, `qc_ica_audit.py`, `qc_heelstrike_locked.py` |
+| `gedai_figure.py` | Supplementary GEDAI gate figure (spectra before / after, % beta removed) | `qc_gedai_gate.py` |
 | `roi_figures.py` | Contrast topography, frequency profile and heel-strike plots | the same three QC scripts |
 | `plot_style.py` | Shared figure style | all figures |
 
@@ -336,19 +363,20 @@ and configuration. File names in the boxes omit the `sub-<ID>_` prefix.
   from `src.config`. `python -m src.config` prints both datasets side by side;
   `docs/parameters.md` is generated with `python -m src.config --markdown`.
 - **Decisions and reasons, differences from the source study:** `docs/decisions.md`.
-- **Figures** (file, script, n, colour range, captions): `docs/figures.md`.
-- **Cohorts:** `docs/cohorts.md`.
-- **QC and statistics:** `results/pipeline/<key>/qc/README.md` (file, script,
-  manuscript section). Per-subject QC jsons stay in `datasets/<key>/d00_qc/`.
+- **Figures** (file, script, n, colour range, captions): `figures/README.md`.
+- **Results tables and statistics:** `results/README.md`.
+- **Supplementary analyses:** `supplementary/README.md` and the README in each subfolder.
+- **Cohorts:** `docs/cohorts.md`. Per-subject QC jsons stay in `datasets/<key>/d00_qc/`.
+- **Reproducibility:** `docs/reproducibility.md`.
 
 ## Tests and style
 
 ```bash
-python -m pytest            # synthetic data, < 1 min
+python -m pytest            # synthetic data, stored group results, script smoke test; about 4 min
 ruff check . && ruff format --check .
 ```
 
-Ruff rules E, F, I, B, UP, N and D (numpy docstrings) are enabled.
+Ruff rules E, F, I, B, UP, N and D (numpy docstrings) are enabled. `tests/README.md` lists the tests.
 
 ## Limitations
 
@@ -359,30 +387,47 @@ Ruff rules E, F, I, B, UP, N and D (numpy docstrings) are enabled.
   double-stance - swing contrast does not (`docs/decisions.md`).
 - Bad channels interpolated per subject are printed but not stored.
 - Two treadmill exclusion checks (S21, S2) were run with scripts that were not
-  preserved; their outputs are kept and cited in `stepup_exclusions.tsv`.
+  preserved; their outputs are kept and cited in the participant-level exclusions table.
 - GEDAI was evaluated on three treadmill participants and not included
   (`docs/decisions.md`). The first gate figure (96.3 %, mean Welch over the
   whole recording) is superseded because a join transient inflated it;
   corrected values (join-free segments, median Welch, whole and separate
-  fits) are in `results/pipeline/stepup/qc/stepup_gedai_gate.tsv`
-  (`scripts/qc/qc_gedai_gate.py`): [TO FILL after S14]. The 15 % limit is
+  fits) are in `supplementary/gedai/results/stepup_gedai_gate_check.txt`
+  (`supplementary/gedai/qc_gedai_gate.py`): primary mean 59.1 % (range 35.8-80.2),
+  separate fit 47.2 % (14.9-81.8), both above the 15 % limit. The 15 % limit is
   our own criterion; a beta reduction does not separate artifact from neural
   activity.
+- The treadmill STAND and CS recordings are joined before filtering, which
+  leaves a transient of up to 4 s at the join (0 s in S15, 1-4 s in the other 16). It does not change the reference
+  contrast (t(16) = 5.033, +1.663 dB without cycles in the first 20 s of
+  walking; stored t(16) = 5.096, +1.660 dB), but it changes the bad-channel set in 16 / 17 subjects
+  (`supplementary/qc/scripts/qc_join_transient.py`, `docs/decisions.md`).
 
 ## Open items
 
-- Data-access statement for the treadmill (stepUpAms) dataset.
-- No LICENSE or CITATION.cff yet.
+- `LICENSE` is a placeholder; `CITATION.cff` has placeholders for title, authors, version, archive DOI and licence.
+
+## How to cite
+
+See `CITATION.cff`. Please cite the source study, the dataset and the treadmill protocol as well:
+
+- Jacobsen, N. S. J., Blum, S., Scanlon, J. E. M., Witt, K., & Debener, S. (2022). Mobile electroencephalography captures differences of walking over even and uneven terrain but not of single and dual-task gait. *Frontiers in Sports and Active Living*, *4*, 945341. https://doi.org/10.3389/fspor.2022.945341
+- Jacobsen, N., Blum, S., Witt, K., Debener, S., & Scanlon, J. (2025). *Free walking study* (Version 1.0.2) [Data set]. OpenNeuro. https://doi.org/10.18112/openneuro.ds003039.v1.0.2
+- van Leeuwen, A. M., Welzel, J., D’Ascanio, I., Lang, C., Vinod, V., Görrisen, P., Geritz, J., Hansen, C., Gazit, E., Tov, S. S., Prusak, R., Casadei, I., Contri, A., Tampellini, F., Pellicciari, L., Lopane, G., Buonaura, G. C., Palmerini, L., Zahid, N., . . . van Dieën, J. H. (2026). Steps against the burden of Parkinson's disease (StepuP): Protocol of a randomized controlled trial elucidating the biomechanical and neurophysiological mechanisms of a speed dependent treadmill training intervention. *PLOS ONE*, *21*(6), e0348957. https://doi.org/10.1371/journal.pone.0348957
 
 ## References
 
-- Steegen S, Tuerlinckx F, Gelman A, Vanpaemel W (2016). Increasing transparency through a multiverse analysis. *Perspectives on Psychological Science*, 11(5), 702-712.
-- Clayson PE, Carbine KA, Baldwin SA, Larson MJ (2021). Methodological reporting behavior, sample sizes, and statistical power in studies of event-related potentials. *Psychophysiology*, 58(2), e13437.
-- Jacobsen NSJ, Blum S, Witt K, Debener S (2020). A walk in the park? Characterizing gait-related artifacts in mobile EEG recordings. *European Journal of Neuroscience*.
-- Klug M, Gramann K (2021). Identifying key factors for improving ICA-based decomposition of EEG data in mobile and stationary experiments. *European Journal of Neuroscience*, 54(12), 8406-8420.
-- Delorme A (2023). EEG is better left alone. *Scientific Reports*, 13, 2372.
-- Chang C-Y, Hsu S-H, Pion-Tonachini L, Jung T-P (2020). Evaluation of Artifact Subspace Reconstruction for automatic artifact components removal in multi-channel EEG recordings. *IEEE Transactions on Biomedical Engineering*, 67(4), 1114-1121.
-- Mullen TR, et al. (2015). Real-time neuroimaging and cognitive monitoring using wearable dry EEG. *IEEE Transactions on Biomedical Engineering*, 62(11), 2553-2567.
-- Pion-Tonachini L, Kreutz-Delgado K, Makeig S (2019). ICLabel: An automated electroencephalographic independent component classifier, dataset, and feature benchmark. *NeuroImage*, 198, 181-197.
-- Grandchamp R, Delorme A (2011). Single-trial normalization for event-related spectral decomposition reduces sensitivity to noisy trials. *Frontiers in Psychology*, 2, 236.
-- Gwin JT, Gramann K, Makeig S, Ferris DP (2011). Electrocortical activity is coupled to gait cycle phase during treadmill walking. *NeuroImage*, 54(2), 1289-1296.
+- Burkhardt, M., & Gießing, C. (2026). The Comet Toolbox: Improving robustness in network neuroscience through multiverse analysis. *Imaging Neuroscience*, *4*, IMAG.a.1122. https://doi.org/10.1162/imag.a.1122
+- Chang, C.-Y., Hsu, S.-H., Pion-Tonachini, L., & Jung, T.-P. (2020). Evaluation of Artifact Subspace Reconstruction for automatic artifact components removal in multi-channel EEG recordings. *IEEE Transactions on Biomedical Engineering, 67*(4), 1114-1121.
+- Clayson, P. E., Carbine, K. A., Baldwin, S. A., & Larson, M. J. (2021). Methodological reporting behavior, sample sizes, and statistical power in studies of event-related potentials. *Psychophysiology, 58*(2), e13437.
+- Delorme, A. (2023). EEG is better left alone. *Scientific Reports, 13*, 2372.
+- Grandchamp, R., & Delorme, A. (2011). Single-trial normalization for event-related spectral decomposition reduces sensitivity to noisy trials. *Frontiers in Psychology, 2*, 236.
+- Gwin, J. T., Gramann, K., Makeig, S., & Ferris, D. P. (2011). Electrocortical activity is coupled to gait cycle phase during treadmill walking. *NeuroImage, 54*(2), 1289-1296.
+- Jacobsen, N. S. J., Blum, S., Scanlon, J. E. M., Witt, K., & Debener, S. (2022). Mobile electroencephalography captures differences of walking over even and uneven terrain but not of single and dual-task gait. *Frontiers in Sports and Active Living*, *4*, 945341. https://doi.org/10.3389/fspor.2022.945341
+- Jacobsen, N. S. J., Blum, S., Witt, K., & Debener, S. (2021). A walk in the park? Characterizing gait-related artifacts in mobile EEG recordings. *European Journal of Neuroscience, 54*(12), 8421-8440. https://doi.org/10.1111/ejn.14965 (published online 2020; cited as 2020 in the code comments)
+- Jacobsen, N., Blum, S., Witt, K., Debener, S., & Scanlon, J. (2025). *Free walking study* (Version 1.0.2) [Data set]. OpenNeuro. https://doi.org/10.18112/openneuro.ds003039.v1.0.2
+- Klug, M., & Gramann, K. (2021). Identifying key factors for improving ICA-based decomposition of EEG data in mobile and stationary experiments. *European Journal of Neuroscience, 54*(12), 8406-8420.
+- Mullen, T. R., et al. (2015). Real-time neuroimaging and cognitive monitoring using wearable dry EEG. *IEEE Transactions on Biomedical Engineering, 62*(11), 2553-2567.
+- Pion-Tonachini, L., Kreutz-Delgado, K., & Makeig, S. (2019). ICLabel: An automated electroencephalographic independent component classifier, dataset, and feature benchmark. *NeuroImage, 198*, 181-197.
+- Steegen, S., Tuerlinckx, F., Gelman, A., & Vanpaemel, W. (2016). Increasing transparency through a multiverse analysis. *Perspectives on Psychological Science*, *11*(5), 702–712. https://doi.org/10.1177/1745691616658637
+- van Leeuwen, A. M., Welzel, J., D’Ascanio, I., Lang, C., Vinod, V., Görrisen, P., Geritz, J., Hansen, C., Gazit, E., Tov, S. S., Prusak, R., Casadei, I., Contri, A., Tampellini, F., Pellicciari, L., Lopane, G., Buonaura, G. C., Palmerini, L., Zahid, N., . . . van Dieën, J. H. (2026). Steps against the burden of Parkinson's disease (StepuP): Protocol of a randomized controlled trial elucidating the biomechanical and neurophysiological mechanisms of a speed dependent treadmill training intervention. *PLOS ONE*, *21*(6), e0348957. https://doi.org/10.1371/journal.pone.0348957

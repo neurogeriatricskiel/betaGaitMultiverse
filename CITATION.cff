@@ -1,0 +1,156 @@
+cff-version: 1.2.0
+message: "If you use this code or its results, please cite it as below, together with the source study and the dataset."
+title: "betaGaitMultiverse: [TO ADD: title]"
+authors:
+  - family-names: "[TO ADD]"
+    given-names: "[TO ADD]"
+version: "[TO ADD]"
+doi: "[TO ADD: archive DOI]"
+license: "[TO ADD]"
+references:
+  - type: article
+    authors:
+      - family-names: "Burkhardt"
+        given-names: "M."
+      - family-names: "Gießing"
+        given-names: "C."
+    title: "The Comet Toolbox: Improving robustness in network neuroscience through multiverse analysis"
+    journal: "Imaging Neuroscience"
+    volume: 4
+    start: "IMAG.a.1122"
+    year: 2026
+    doi: 10.1162/imag.a.1122
+  - type: article
+    authors:
+      - family-names: "Jacobsen"
+        given-names: "N. S. J."
+      - family-names: "Blum"
+        given-names: "S."
+      - family-names: "Scanlon"
+        given-names: "J. E. M."
+      - family-names: "Witt"
+        given-names: "K."
+      - family-names: "Debener"
+        given-names: "S."
+    title: "Mobile electroencephalography captures differences of walking over even and uneven terrain but not of single and dual-task gait"
+    journal: "Frontiers in Sports and Active Living"
+    volume: 4
+    start: 945341
+    year: 2022
+    doi: 10.3389/fspor.2022.945341
+  - type: dataset
+    authors:
+      - family-names: "Jacobsen"
+        given-names: "N."
+      - family-names: "Blum"
+        given-names: "S."
+      - family-names: "Witt"
+        given-names: "K."
+      - family-names: "Debener"
+        given-names: "S."
+      - family-names: "Scanlon"
+        given-names: "J."
+    title: "Free walking study"
+    version: 1.0.2
+    publisher:
+      name: OpenNeuro
+    year: 2025
+    doi: 10.18112/openneuro.ds003039.v1.0.2
+  - type: article
+    authors:
+      - family-names: "Steegen"
+        given-names: "S."
+      - family-names: "Tuerlinckx"
+        given-names: "F."
+      - family-names: "Gelman"
+        given-names: "A."
+      - family-names: "Vanpaemel"
+        given-names: "W."
+    title: "Increasing transparency through a multiverse analysis"
+    journal: "Perspectives on Psychological Science"
+    volume: 11
+    issue: 5
+    start: 702
+    end: 712
+    year: 2016
+    doi: 10.1177/1745691616658637
+  - type: article
+    authors:
+      - name-particle: "van"
+        family-names: "Leeuwen"
+        given-names: "A. M."
+      - family-names: "Welzel"
+        given-names: "J."
+      - family-names: "D’Ascanio"
+        given-names: "I."
+      - family-names: "Lang"
+        given-names: "C."
+      - family-names: "Vinod"
+        given-names: "V."
+      - family-names: "Görrisen"
+        given-names: "P."
+      - family-names: "Geritz"
+        given-names: "J."
+      - family-names: "Hansen"
+        given-names: "C."
+      - family-names: "Gazit"
+        given-names: "E."
+      - family-names: "Tov"
+        given-names: "S. S."
+      - family-names: "Prusak"
+        given-names: "R."
+      - family-names: "Casadei"
+        given-names: "I."
+      - family-names: "Contri"
+        given-names: "A."
+      - family-names: "Tampellini"
+        given-names: "F."
+      - family-names: "Pellicciari"
+        given-names: "L."
+      - family-names: "Lopane"
+        given-names: "G."
+      - family-names: "Buonaura"
+        given-names: "G. C."
+      - family-names: "Palmerini"
+        given-names: "L."
+      - family-names: "Zahid"
+        given-names: "N."
+      - family-names: "Mehwish"
+        given-names: "M."
+      - family-names: "Ratanapongleka"
+        given-names: "M."
+      - family-names: "Razee"
+        given-names: "H."
+      - name-particle: "von"
+        family-names: "Wegner"
+        given-names: "F."
+      - name-particle: "van"
+        family-names: "Wijk"
+        given-names: "B. C. M."
+      - family-names: "Bruijn"
+        given-names: "S. M."
+      - family-names: "Ravi"
+        given-names: "D. K."
+      - family-names: "Okubo"
+        given-names: "Y."
+      - family-names: "Singh"
+        given-names: "N. B."
+      - family-names: "Brodie"
+        given-names: "M."
+      - family-names: "La Porta"
+        given-names: "F."
+      - family-names: "Hausdorff"
+        given-names: "J. M."
+      - family-names: "Maetzler"
+        given-names: "W."
+      - name-particle: "van"
+        family-names: "Dieën"
+        given-names: "J. H."
+    title: "Steps against the burden of Parkinson's disease (StepuP): Protocol of a randomized controlled trial elucidating the biomechanical and neurophysiological mechanisms of a speed dependent treadmill training intervention"
+    journal: "PLOS ONE"
+    volume: 21
+    issue: 6
+    start: "e0348957"
+    year: 2026
+    month: 6
+    doi: 10.1371/journal.pone.0348957
