@@ -7,7 +7,10 @@ __pycache__/
 .ruff_cache/
 .claude/
 
-# Data: raw and processed, per-subject QC jsons and plots (see README, Datasets)
+# Archive: participant-level files, diagnostics, caches and process records (local, never tracked)
+archive/
+
+# Data: raw and preprocessed recordings, per-participant QC jsons and plots (see README, Data)
 datasets/
 
 # Run logs
@@ -23,14 +26,27 @@ logs/
 *.fdt
 *.mat
 
-# Multiverse: COMET state (universe scripts, combined pkl) and per-branch ICA caches.
-# Tracked: results/multiverse/<dataset>/outputs/ (per-subject table, zoom cache).
+# Multiverse caches: COMET state (universe scripts, combined pkl) and per-branch ICA caches.
 results/multiverse/*/comet/
 results/multiverse/*/branches/
-# Earlier 40 Hz treadmill run, kept read-only; summarised in results/supplementary/.
+# Earlier 40 Hz treadmill run, kept read-only and local.
 results/multiverse/stepup_40hz_archive/
 
-# Local diagnostics (scripts/diag) and their outputs
-scripts/diag/
-results/pipeline/*/qc/*_band_diagnostics.txt
-results/pipeline/*/qc/*_baseline_120s_check.txt
+# Safety patterns: files with one row or one block per participant.
+# The scripts write these to archive/participant_level/<dataset>/; the patterns below
+# keep a copy written anywhere else in the tree from being added by mistake.
+# (Reports that are split keep their group part public under the same name; those
+# names are not listed here. tests/test_repo_structure.py checks both cases.)
+*_subject_qc.tsv
+*_exclusions.tsv
+*_qc_summary.tsv
+*_qc_flags.tsv
+*_applied_settings.tsv
+*_baseline_window.tsv
+*_universe_subject_contrasts*.tsv
+*_gedai_gate.tsv
+*_join_transient.tsv
+*_dataquality_audit.txt
+*_highpass_1Hz_vs_0p2Hz.tsv
+warp_sensitivity_subjects.tsv
+*_stepwise_qc_S14.ipynb
