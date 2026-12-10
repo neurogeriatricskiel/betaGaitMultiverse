@@ -1,0 +1,32 @@
+{
+  "A_lto_pct": 15.976887484983159,
+  "A_lhs_pct": 50.278293135436,
+  "A_rto_pct": 65.97663199449413,
+  "n_subjects_pooled": 18,
+  "n_cycles_pooled": 3866,
+  "subjects_pooled": [
+    "001",
+    "002",
+    "003",
+    "004",
+    "005",
+    "006",
+    "007",
+    "008",
+    "009",
+    "010",
+    "011",
+    "012",
+    "013",
+    "014",
+    "015",
+    "016",
+    "017",
+    "018"
+  ],
+  "frozen_date": "2026-08-07",
+  "note": "FROZEN calibration input. Computed once from the reference pipeline's kept gait cycles, pooled across every subject listed in subjects_pooled. This file is READ-ONLY in practice: no pipeline code path overwrites it (see prepana05_gaitcycles2tfr.py and src.ersp.load_group_anchors, 2026-08-07 parameter-centralization + anchor-freeze task). If these anchors ever need recomputing (e.g. a materially different subject cohort or preprocessing chain), that must be a deliberate, explicit action -- rerun scripts/freeze_gait_anchors.py by hand, review the new values against these, and only then overwrite this file.",
+  "pipeline_state_at_freeze": "Computed from the reference pipeline's kept gait cycles under the ASR=20 reference pipeline state (src.config.USE_ASR=True, ASR_CUTOFF=20.0; ICLABEL_RULE='balanced' via src.ica_utils.select_ics_by_rule; reference lowpass=60Hz). See the ASR=20 reference-pipeline task and the 2026-08-07 parameter-centralization task for how this pipeline state was reached.",
+  "superseded_notes_values": null,
+  "timing_provenance": "Anchor cycle timings (lto_s/lhs_s/rto_s fractional positions) derive from motion-capture-detected gait events (prepana01_prep_gaitevents.py), computed upstream of and independent of ASR/ICA/EEG preprocessing -- a given cycle's own timing values never change with ASR setting. ASR affects only WHICH subjects/cycles survive to be pooled here (via amplitude-based cycle rejection on the ASR-cleaned EEG, and via whether a subject's preprocessing succeeds at all under a given ASR setting) -- never any individual timing measurement itself. See the read-only cohort diagnostic (2026-08-07) that traced this mechanism and tested 4 candidate cohorts to locate the source of a discrepancy against previously recorded project-notes values."
+}

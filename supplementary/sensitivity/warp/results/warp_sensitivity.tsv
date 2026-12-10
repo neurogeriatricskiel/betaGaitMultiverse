@@ -1,0 +1,9 @@
+cohort	variant	n	mean_db	t	p	n_positive	diff_vs_a_db
+primary n=14	a_fixed_18_50_68	14	0.5699	3.506	0.003869	12	0
+primary n=14	b_group_mean	14	0.569	3.506	0.003868	12	-0.0009657
+primary n=14	c_subject	14	0.5736	3.529	0.003704	12	0.003716
+primary n=14	d_linear_IC_to_IC	14	0.5746	3.52	0.00377	12	0.004668
+full n=18	a_fixed_18_50_68	18	0.5151	3.958	0.001016	16	0
+full n=18	b_group_mean	18	0.5141	3.955	0.001021	16	-0.001047
+full n=18	c_subject	18	0.519	3.988	0.0009514	16	0.00387
+full n=18	d_linear_IC_to_IC	18	0.5195	3.97	0.0009886	16	0.00431

@@ -1,37 +1,42 @@
 GEDAI GATE CHECK (treadmill)
 =======================================================
+Primary (gating): % Cz-ROI 13-30 Hz power removed, walking without its first 20 s, Welch average median, GEDAI fitted on the whole recording, broadband multiplier 3; mean over S1, S9, S14; limit 15 % (our criterion, not from the literature)
+  [per-participant lines: archive/participant_level/stepup/stepup_gedai_gate_check.txt (participant level, not distributed)]
+Gate value 59.08 % -> FAIL: GEDAI NOT viable as a multiverse node
+
+  [per-participant lines: archive/participant_level/stepup/stepup_gedai_gate_check.txt (participant level, not distributed)]
+
+The primary measure was defined after a join transient inflated the original whole-recording figure (see stepup_join_transient.txt); the sensitivity analysis gives the same decision.
+(Decision compared for the walking sensitivity measures; standing without its last 20 s shows removal at rest and is not compared with the limit.)
+
 gedai package 0.1.0; src/nodes/gedai_node.py sha256 cab3fe598c3374f2491167742583795954a90c2bf0bfb03094be75162886f106
 Settings: {'duration': 2.0, 'overlap': 0.5, 'broadband_noise_multiplier': 3.0, 'spectral_noise_multiplier': 3.0, 'wavelet_type': 'haar', 'wavelet_level': 5, 'wavelet_low_cutoff': 2.0, 'sensai_method': 'optimize'}; sensitivity broadband multiplier 6
 Filters (treadmill reference): high-pass 1 Hz, low-pass 60 Hz, ASR off; GEDAI before the average reference
-Metrics: % removed = 100 * (1 - after / before); variance pooled over channels and samples, and mean of per-channel fractions; ROI beta = linear Cz ROI of the Welch PSD, 13-30 Hz
-Subjects: S1, S9, S14  (120 min)
+Metrics: % removed = 100 * (1 - after / before); variance pooled over channels and samples, and mean of per-channel fractions; ROI beta = linear Cz ROI of the Welch PSD, 13-30 Hz; fit = GEDAI on the whole recording or on each segment alone; *_trim = without 20 s at the join; absolute ROI beta before / after (V^2/Hz) in stepup_gedai_gate.tsv
+Superseded rows (role = superseded): the original whole / walking / standing rows, mean Welch; the whole-recording figure is inflated by the join transient and is not a result
+Subjects: S1, S9, S14  (258 min)
 
-subject  broadband_multiplier  segment  var_removed_pooled_pct  var_removed_channel_mean_pct  roi_beta_removed_pct
-     S1                  3.00    whole                   99.87                         97.44                 96.61
-     S1                  3.00  walking                   83.85                         70.87                 62.05
-     S1                  3.00 standing                   99.96                         97.53                 12.26
-     S1                  6.00    whole                   99.87                         97.52                 96.58
-     S1                  6.00  walking                   84.81                         72.70                 61.55
-     S1                  6.00 standing                   99.96                         97.53                 11.78
-     S9                  3.00    whole                   99.74                         98.10                 98.71
-     S9                  3.00  walking                   91.35                         82.62                 38.93
-     S9                  3.00 standing                   99.94                         98.82                 21.33
-     S9                  6.00    whole                   99.74                         98.10                 98.71
-     S9                  6.00  walking                   91.35                         82.62                 38.93
-     S9                  6.00 standing                   99.94                         98.82                 21.33
-    S14                  3.00    whole                   99.85                         98.22                 93.70
-    S14                  3.00  walking                   95.39                         87.50                 80.76
-    S14                  3.00 standing                   99.94                         96.94                 73.39
-    S14                  6.00    whole                   99.85                         98.22                 93.69
-    S14                  6.00  walking                   95.39                         87.50                 80.75
-    S14                  6.00 standing                   99.94                         96.93                 73.33
+  [per-participant lines: archive/participant_level/stepup/stepup_gedai_gate_check.txt (participant level, not distributed)]
 
-Mean whole    multiplier 3: variance pooled 99.82 %, per channel 97.92 %, ROI beta 96.34 %  (n = 3)
-Mean walking  multiplier 3: variance pooled 90.20 %, per channel 80.33 %, ROI beta 60.58 %  (n = 3)
-Mean standing multiplier 3: variance pooled 99.95 %, per channel 97.76 %, ROI beta 35.66 %  (n = 3)
-Mean whole    multiplier 6: variance pooled 99.82 %, per channel 97.95 %, ROI beta 96.33 %  (n = 3)
-Mean walking  multiplier 6: variance pooled 90.52 %, per channel 80.94 %, ROI beta 60.41 %  (n = 3)
-Mean standing multiplier 6: variance pooled 99.95 %, per channel 97.76 %, ROI beta 35.48 %  (n = 3)
-
-Gate (ours, not from the literature): mean ROI beta removed, whole recording, multiplier 3, S1, S9, S14 <= 15 %
-Gate value 96.34 % -> FAIL: GEDAI NOT viable as a multiverse node
+Mean [superseded] whole         multiplier 3 fit whole    mean  : variance pooled 99.82 %, per channel 97.92 %, ROI beta 96.34 % (range 93.70-98.71, n = 3)
+Mean [superseded] walking       multiplier 3 fit whole    mean  : variance pooled 90.20 %, per channel 80.33 %, ROI beta 60.58 % (range 38.93-80.76, n = 3)
+Mean [superseded] standing      multiplier 3 fit whole    mean  : variance pooled 99.95 %, per channel 97.76 %, ROI beta 35.66 % (range 12.26-73.39, n = 3)
+Mean [sensitivity] standing_trim multiplier 3 fit whole    mean  : variance pooled 74.59 %, per channel 56.07 %, ROI beta 34.68 % (range 10.69-72.48, n = 3)
+Mean [sensitivity] standing_trim multiplier 3 fit whole    median: variance pooled 74.59 %, per channel 56.07 %, ROI beta 33.47 % (range 9.38-71.31, n = 3)
+Mean [sensitivity] walking_trim  multiplier 3 fit whole    mean  : variance pooled 90.19 %, per channel 80.33 %, ROI beta 61.13 % (range 40.46-80.99, n = 3)
+Mean [primary] walking_trim  multiplier 3 fit whole    median: variance pooled 90.19 %, per channel 80.33 %, ROI beta 59.08 % (range 35.84-80.15, n = 3)
+Mean [superseded] whole         multiplier 6 fit whole    mean  : variance pooled 99.82 %, per channel 97.95 %, ROI beta 96.33 % (range 93.69-98.71, n = 3)
+Mean [superseded] walking       multiplier 6 fit whole    mean  : variance pooled 90.52 %, per channel 80.94 %, ROI beta 60.41 % (range 38.93-80.75, n = 3)
+Mean [superseded] standing      multiplier 6 fit whole    mean  : variance pooled 99.95 %, per channel 97.76 %, ROI beta 35.48 % (range 11.78-73.33, n = 3)
+Mean [sensitivity] standing_trim multiplier 6 fit whole    mean  : variance pooled 74.54 %, per channel 56.05 %, ROI beta 34.53 % (range 10.31-72.41, n = 3)
+Mean [sensitivity] standing_trim multiplier 6 fit whole    median: variance pooled 74.54 %, per channel 56.05 %, ROI beta 33.33 % (range 9.03-71.24, n = 3)
+Mean [sensitivity] walking_trim  multiplier 6 fit whole    mean  : variance pooled 90.53 %, per channel 80.97 %, ROI beta 60.94 % (range 40.46-81.02, n = 3)
+Mean [sensitivity] walking_trim  multiplier 6 fit whole    median: variance pooled 90.53 %, per channel 80.97 %, ROI beta 58.88 % (range 35.84-80.17, n = 3)
+Mean [sensitivity] walking       multiplier 3 fit separate mean  : variance pooled 84.50 %, per channel 72.14 %, ROI beta 49.32 % (range 19.86-82.44, n = 3)
+Mean [sensitivity] walking       multiplier 3 fit separate median: variance pooled 84.50 %, per channel 72.14 %, ROI beta 46.31 % (range 14.62-81.43, n = 3)
+Mean [sensitivity] walking_trim  multiplier 3 fit separate mean  : variance pooled 84.47 %, per channel 72.14 %, ROI beta 49.08 % (range 19.59-82.60, n = 3)
+Mean [sensitivity] walking_trim  multiplier 3 fit separate median: variance pooled 84.47 %, per channel 72.14 %, ROI beta 47.17 % (range 14.94-81.84, n = 3)
+Mean [sensitivity] standing      multiplier 3 fit separate mean  : variance pooled 99.15 %, per channel 95.16 %, ROI beta 40.35 % (range 13.63-73.80, n = 3)
+Mean [sensitivity] standing      multiplier 3 fit separate median: variance pooled 99.15 %, per channel 95.16 %, ROI beta 38.15 % (range 11.79-72.56, n = 3)
+Mean [sensitivity] standing_trim multiplier 3 fit separate mean  : variance pooled 76.32 %, per channel 59.43 %, ROI beta 38.88 % (range 11.87-72.91, n = 3)
+Mean [sensitivity] standing_trim multiplier 3 fit separate median: variance pooled 76.32 %, per channel 59.43 %, ROI beta 37.12 % (range 10.27-71.65, n = 3)
