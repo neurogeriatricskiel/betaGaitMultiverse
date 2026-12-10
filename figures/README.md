@@ -26,7 +26,11 @@ Jacobsen et al. (2022), OpenNeuro ds003039 version 1.0.2 (key `jacobsen`).
 | `supplementary/sensitivity/frontal_components/results/<dataset>_multiverse_frontal.tsv` (table) | `qc_multiverse_frontal.py` | 27 universes, 15 / 14 subjects | - | - |
 
 QC plot (not a manuscript figure): `supplementary/sensitivity/averaging_order/results/jacobsen_gpm_averaging_order.png`
-(`supplementary/sensitivity/averaging_order/qc_averaging_order.py`). Per-subject QC plots are written under
+(`supplementary/sensitivity/averaging_order/qc_averaging_order.py`; redraw from the stored maps with
+`qc_averaging_order.py jacobsen --replot`). Overground GPM, Cz ROI, primary cohort (n = 14), 8-60 Hz.
+Left: our data, log-then-average (our order). Middle: our data, average-then-log (the source study's
+averaging order applied to our data). Right: difference (source order minus our order). Both maps are
+our data (single-task, even-terrain walking); neither is taken from the source paper. Per-subject QC plots are written under
 `datasets/<dataset>/` and are git-ignored.
 
 ## Common style

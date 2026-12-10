@@ -159,13 +159,17 @@ not distributed); cohort flow in `docs/cohorts.md`.
   study averages magnitude first and then takes the log. On the 0.2 Hz data
   (`jacobsen_ersp_averaging_order.txt`, continuous TFR, 2026-12-01):
   - the group beta map is entirely below baseline in our order (mean
-    -2.05 dB, primary) and entirely above it in the source order
-    (+0.81 dB); 13 of 14 primary subjects change sign;
+    -2.05 dB, primary) and entirely above it under the source study's
+    averaging order applied to our data (+0.81 dB); 13 of 14 primary
+    subjects change sign;
   - the double-stance - swing contrast barely changes: primary t(13) = 3.51
-    (ours) vs 3.47 (source), full t(17) = 3.96 vs 3.92.
+    (ours) vs 3.47 (source study's averaging order applied to our data),
+    full t(17) = 3.96 vs 3.92. No value in these files is taken from the
+    source paper.
   - Stationary-noise simulation (`jacobsen_log_averaging_bias.txt`): with no
     true change, our order gives -2.45 to -2.54 dB, the expected log-averaging
-    bias 10*log10(e) x (-0.5772) = -2.51 dB; the source order gives about 0 dB.
+    bias 10*log10(e) x (-0.5772) = -2.51 dB; the source study's averaging order
+    gives about 0 dB.
   - Consequence for the manuscript: the double-stance - swing contrast is the
     robust finding; the absolute ERD / ERS level of overground walking depends
     on the estimator and is reported with that caveat.

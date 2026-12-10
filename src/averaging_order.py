@@ -2,7 +2,7 @@
 
 ours   : ERSP = mean_k 10*log10(P_k / P_standing)       (06_gaitcycles2tfr; the stored ERSP)
 source : ERSP = 20*log10(mean_k |X_k| / mean |X_standing|), |X| = sqrt(P)
-         (Jacobsen et al.'s order)
+         (the source study's averaging order applied to our data; Jacobsen et al., 2022)
 
 The TFR, amplitude rejection, standing baseline and warp are those of
 06_gaitcycles2tfr for config.TFR_MODE: per_cycle (src.cycle_tfr, src.reference_ersp,
@@ -279,30 +279,51 @@ def sign_change_lines(
     return lines
 
 
+GPM_PLOT_NOTE = (
+    "Both panels are our data (single-task, even-terrain walking); "
+    "neither is taken from the source paper."
+)
+
+
 def save_gpm_order_plot(
-    ours: np.ndarray, source: np.ndarray, anchors: tuple[float, float, float], out_path: Path
+    ours: np.ndarray,
+    source: np.ndarray,
+    anchors: tuple[float, float, float],
+    out_path: Path,
+    n: int,
+    cohort: str = "primary cohort",
 ) -> None:
-    """QC plot: group GPM under each order and their difference."""
+    """QC plot: group GPM of our data under each averaging order and their difference.
+
+    ``source`` is the source study's averaging order applied to our data, not the paper's data.
+    """
     fig, ax = plt.subplots(1, 3, figsize=(20, 6))
     v = float(np.percentile(np.abs(np.concatenate([ours, source])), 99))
     extent = [-0.5, 100.5, FREQS[0] - 0.5, FREQS[-1] + 0.5]
     for a_, arr, t in [
-        (ax[0], ours, "ours: mean 10log10(P/B)"),
-        (ax[1], source, "source: 20log10(mean|X|/mean|X_stand|)"),
+        (ax[0], ours, "Our data, log-then-average (our order)"),
+        (ax[1], source, "Our data, average-then-log (source study's order)"),
     ]:
         im = a_.imshow(
             arr, aspect="auto", origin="lower", cmap=CMAP, vmin=-v, vmax=v, extent=extent
         )
-        a_.set_title(f"GPM, {t}")
+        a_.set_title(t)
         for x in anchors:
             a_.axvline(x, color="k", ls=":")
-    fig.colorbar(im, ax=ax[:2])
+    fig.colorbar(im, ax=ax[:2], label="GPM (dB)")
     diff = source - ours
     vd = float(np.percentile(np.abs(diff), 99))
     im = ax[2].imshow(
         diff, aspect="auto", origin="lower", cmap=CMAP, vmin=-vd, vmax=vd, extent=extent
     )
-    ax[2].set_title("source - ours")
-    fig.colorbar(im, ax=ax[2])
+    ax[2].set_title("Difference (source order minus our order)")
+    fig.colorbar(im, ax=ax[2], label="dB")
+    for a_ in ax:
+        a_.set_xlabel("Gait cycle (%)")
+    ax[0].set_ylabel("Frequency (Hz)")
+    fig.suptitle(
+        f"Overground gait power modulation, Cz ROI, {cohort} (n = {n})", fontsize=13, y=1.0
+    )
+    fig.text(0.5, -0.04, GPM_PLOT_NOTE, ha="center", va="top", fontsize=11)
     fig.savefig(out_path, dpi=120, bbox_inches="tight")
     plt.close(fig)

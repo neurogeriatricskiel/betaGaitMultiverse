@@ -4,6 +4,7 @@ qc_averaging_order.py -- ERSP (and overground GPM) under our vs the source order
 Purpose
     Ours  : ERSP = mean_k 10*log10(P_k / P_standing)   (06_gaitcycles2tfr)
     Source: ERSP = 20*log10(mean_k |X_k| / mean |X_standing|), |X| = sqrt(P)
+            (the source study's averaging order applied to our data; not the paper's data)
     Recomputes the TFR per cycle exactly as 06_gaitcycles2tfr (src.averaging_order;
     max |recomputed - stored| per subject is printed), reduces with the
     linear Cz ROI and reports, for the overground FULL and PRIMARY cohorts
@@ -24,12 +25,16 @@ Manuscript
 Run
     python supplementary/sensitivity/averaging_order/qc_averaging_order.py [jacobsen|stepup]
     (default overground; ~25 min per dataset, TFR of all cycles)
+    python supplementary/sensitivity/averaging_order/qc_averaging_order.py jacobsen --replot
+    (redraw jacobsen_gpm_averaging_order.png from the stored .npz; no recompute, no text output)
 """
 
 import os
 import sys
 
-DATASET_ARG = sys.argv[1] if len(sys.argv) > 1 else "jacobsen"
+REPLOT = "--replot" in sys.argv
+_ARGS = [a for a in sys.argv[1:] if a != "--replot"]
+DATASET_ARG = _ARGS[0] if _ARGS else "jacobsen"
 if DATASET_ARG not in ("jacobsen", "stepup"):
     raise SystemExit(f"Unknown dataset {DATASET_ARG!r}; use jacobsen or stepup.")
 os.environ["BETAGAIT_DATASET"] = DATASET_ARG
@@ -57,12 +62,14 @@ from src.spatial_filter import apply_linear_roi  # noqa: E402
 
 ERSP_HEADER = [
     "Overground beta ERSP: ours = mean of per-cycle dB (stored ERSP); "
-    "source = dB of mean amplitude (Jacobsen et al.)",
+    "source = source study's averaging order applied to our data "
+    "(dB of mean amplitude, as in Jacobsen et al., 2022)",
     "",
 ]
 STEPUP_HEADER = [
     "Treadmill beta ERSP: ours = mean of per-cycle dB (stored ERSP); "
-    "source = dB of mean amplitude (Jacobsen et al.'s order)",
+    "source = source study's averaging order applied to our data "
+    "(dB of mean amplitude, as in Jacobsen et al., 2022)",
     "",
 ]
 
@@ -96,9 +103,28 @@ def stepup_main() -> None:
     write_text("stepup_ersp_averaging_order.txt", lines)
 
 
+def replot_gpm() -> None:
+    """Redraw the overground GPM figure from the stored group maps (no recompute, no text)."""
+    if DATASET_ARG != "jacobsen":
+        raise SystemExit("--replot draws the overground GPM figure; use: jacobsen --replot")
+    stored = np.load(DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.npz")
+    anchors = load_reference_anchors(get_dataset_dirs("jacobsen")["anchors"])
+    n = len(load_cohort_variants()["PRIMARY"])
+    save_gpm_order_plot(
+        stored["ours"],
+        stored["source"],
+        anchors,
+        DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.png",
+        n,
+    )
+
+
 def main() -> None:
     """Recompute both orders for the full cohort and write the GPM and ERSP reports."""
     matplotlib.use("Agg")
+    if REPLOT:
+        replot_gpm()
+        return
     if DATASET_ARG == "stepup":
         stepup_main()
         return
@@ -119,7 +145,7 @@ def main() -> None:
     write_text("jacobsen_gpm_averaging_order.txt", gpm_lines)
     np.savez(DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.npz", ours=ours, source=source)
     save_gpm_order_plot(
-        ours, source, anchors, DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.png"
+        ours, source, anchors, DIR_SENS_AVERAGING / "jacobsen_gpm_averaging_order.png", len(primary)
     )
 
     ersp_lines = ERSP_HEADER + ersp_map_lines(beta, variants) + sign_change_lines(beta, variants)

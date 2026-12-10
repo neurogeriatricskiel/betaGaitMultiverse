@@ -1,4 +1,4 @@
-Overground beta ERSP: ours = mean of per-cycle dB (stored ERSP); source = dB of mean amplitude (Jacobsen et al.)
+Overground beta ERSP: ours = mean of per-cycle dB (stored ERSP); source = source study's averaging order applied to our data (dB of mean amplitude, as in Jacobsen et al., 2022)
 
 Group-mean ROI beta ERSP map (13-30 Hz rows x 101 cycle points), dB re standing:
   PRIMARY n=14 ours  : range -2.952 to -0.882 dB  mean -2.049 dB  negative 100.0 % of 1818 pixels  max positive none (all pixels <= 0)
