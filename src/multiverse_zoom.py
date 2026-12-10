@@ -1,10 +1,10 @@
-"""Lowest / median / highest multiverse universe figure (mulana04).
+"""Lowest / median / highest multiverse universe figure (13_zoom_universes).
 
 Universes are ranked by the group-mean double-stance - swing beta contrast
 (src.multiverse_results.universe_table). The group ROI ERSP (8-40 Hz) of
 the three selected universes is computed from each universe's cached
 ICA-corrected data (src.multiverse_pipeline.cached_universe_roi_ersp) and
-cached to results/multiverse/<ds>/outputs/<ds>_zoom_arrays.npz.
+cached to results/<ds>/<ds>_zoom_arrays.npz.
 """
 
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""Supplementary figure of the GEDAI gate (scripts/qc/qc_gedai_gate.py)."""
+"""Supplementary figure of the GEDAI gate (supplementary/gedai/qc_gedai_gate.py)."""
 
 from __future__ import annotations
 

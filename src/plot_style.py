@@ -69,12 +69,12 @@ ERSP_VLIM = {
     ("jacobsen", "zoom"): 3.5,
 }
 # Reference-figure topographies have their own colour bar. Same rule over the
-# 3 x 64 channel values of each figure: overground +/-3 dB (1.04 % clipped).
-# Treadmill: no candidate clips <= 2 %; +/-6 dB, the largest candidate, clips
-# 2.60 % (5 of 192 values, double stance, Fz/Fpz/F1/F2/AF3, max +7.76 dB).
+# 3 x 64 channel values of each figure: overground +/-3 dB (1.04 % clipped);
+# treadmill +/-6 dB (0.52 % clipped: 1 of 192 values, double stance, Fz +7.02 dB).
+# Continuous-TFR values; the clip series per candidate is in figures/README.md.
 TOPO_VLIM = {"stepup": 6.0, "jacobsen": 3.0}
 TOPO_CBAR_LABEL = "Beta ERSP (dB re standing baseline)"
-# GPM spans only about +-0.6 dB, below the smallest ERSP candidate, so the
+# The stored GPM spans -0.87 to +0.82 dB, below the smallest ERSP candidate, so the
 # same rule is applied over a finer candidate set.
 GPM_VLIM_CANDIDATES = (0.5, 1.0, 1.5, 2.0)
 GPM_VLIM = 1.0

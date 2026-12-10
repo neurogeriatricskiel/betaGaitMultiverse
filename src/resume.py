@@ -1,5 +1,5 @@
 """
-Per-subject, per-stage resumability for the prepana0X scripts.
+Per-subject, per-stage resumability for the numbered reference stage scripts.
 
 A stage's output for one subject counts as already done only if every
 expected output file exists, is non-empty, is loadable (via a

@@ -15,8 +15,8 @@ Reading this file
 -----------------
 Sections follow the order of the Methods. Each constant gives its unit
 and, in brackets, the manuscript section it belongs to (M2.x = Methods).
-"Reference" = the fixed pipeline prepana01-07; "multiverse" = the
-27-universe analysis mulana01-04.
+"Reference" = the fixed pipeline stages 01-08; "multiverse" = the
+27-universe analysis stages 10-13.
 
 Print every value for both datasets side by side with
 
@@ -51,7 +51,7 @@ DATASET_LABELS = {"stepup": "treadmill", "jacobsen": "overground"}
 # =====================================================================
 TARGET_SFREQ = 250  # Hz -- both datasets resampled to this rate
 LINE_FREQ = 50.0  # Hz -- notch filter (EU mains)
-# Reference pipeline (prepana02). FIR (firwin), applied as a separate
+# Reference pipeline (02_raw2ica). FIR (firwin), applied as a separate
 # high-pass then low-pass by src.pipeline_steps.preprocess_raw. The
 # high-pass is per dataset: REFERENCE_HIGHPASS_HZ in config_stepup (1.0 Hz)
 # and config_jacobsen (0.2 Hz, the source study's value).
@@ -124,7 +124,7 @@ CYCLE_LTO_MAX_FRAC = 0.30  # fraction of cycle -- LTO later than this = invalid 
 MIN_GAIT_CYCLES = 20  # cycles -- fewer accepted cycles = subject fails (multiverse)
 # Warp: each cycle's power is warped piecewise-linearly so LTO/LHS/RTO
 # land on group anchors (% of cycle). Anchors: frozen, data-derived
-# group medians in d05_ersp/group_gait_event_anchors_frozen.json
+# group medians in results/<ds>/group_gait_event_anchors_frozen.json
 # (src.ersp.load_group_anchors), used by both multiverses and the
 # treadmill reference; the overground reference uses the fixed
 # config_jacobsen.REFERENCE_WARP_ANCHORS_PCT instead.
@@ -187,10 +187,10 @@ OPTION_LABELS = {
 }
 # Cohorts: SUBJECTS (reference) and MULTIVERSE_SUBJECTS live in the
 # per-dataset modules; the overground primary cohort (n = 14) is read
-# from results/pipeline/jacobsen/qc/jacobsen_duplicate_recordings.txt by
+# from results/jacobsen/jacobsen_duplicate_recordings.txt by
 # src.qc.load_primary_cohort.
 
-# GEDAI, evaluated as a candidate node and excluded (scripts/qc/qc_gedai_gate.py).
+# GEDAI, evaluated as a candidate node and excluded (supplementary/gedai/qc_gedai_gate.py).
 # Gate: GEDAI is viable only if it removes at most GEDAI_GATE_THRESHOLD_PCT of
 # the linear Cz-ROI 13-30 Hz power in the primary measure: walking segment
 # without its first 20 s, Welch average "median", GEDAI fitted on the whole
@@ -262,17 +262,44 @@ DIR_DATASETS = (
 DIR_SCRIPTS = define_dir(DIR_PROJ, "scripts")
 DIR_RESULTS = define_dir(DIR_PROJ, "results")
 
-# Per-dataset group statistics and QC tables.
-DIR_QC = define_dir(DIR_RESULTS, "pipeline", ACTIVE_DATASET, "qc")
+# Every output path of the analysis is defined here (one place). Public tree =
+# group-level files only; per-participant outputs go to DIR_PARTICIPANT under
+# the gitignored archive/ and are never written into the public tree.
+# - DIR_RESULTS_DS: main result tables of the active dataset (universe table,
+#   reference statistic, cohorts, parameters, zoom arrays, frozen gait anchors).
+# - DIR_FIGURES: main-text figures.
+# - supplementary/: QC (group level), GEDAI, sensitivity analyses (one folder
+#   per topic), per-cycle legacy results.
+DIR_RESULTS_DS = define_dir(DIR_RESULTS, ACTIVE_DATASET)
+DIR_FIGURES = define_dir(DIR_PROJ, "figures")
+DIR_SUPP = define_dir(DIR_PROJ, "supplementary")
+DIR_QC = define_dir(DIR_SUPP, "qc", "results")
+DIR_GEDAI = define_dir(DIR_SUPP, "gedai", "results")
+DIR_SENS_AVERAGING = define_dir(DIR_SUPP, "sensitivity", "averaging_order", "results")
+DIR_SENS_ROI = define_dir(DIR_SUPP, "sensitivity", "roi_definition", "results")
+DIR_SENS_FRONTAL = define_dir(DIR_SUPP, "sensitivity", "frontal_components", "results")
+DIR_SENS_LOWPASS40 = define_dir(DIR_SUPP, "sensitivity", "lowpass40", "results")
+DIR_SENS_WARP = define_dir(DIR_SUPP, "sensitivity", "warp", "results")
+DIR_LEGACY_PER_CYCLE = DIR_SUPP / "legacy_per_cycle"
+# Per-participant outputs (tables with one row per participant, full QC reports;
+# src.participant_split): local only, gitignored.
+DIR_PARTICIPANT = define_dir(DIR_PROJ, "archive", "participant_level", ACTIVE_DATASET)
 
-# Final figures for both datasets (file names carry the dataset key).
-DIR_FIGURES = define_dir(DIR_RESULTS, "figures")
-DIR_SUPPLEMENTARY = define_dir(DIR_RESULTS, "supplementary")
 
-# Multiverse: branch ICA cache, COMET working directory (universe scripts
-# in comet/scripts/, combined results in comet/results/), outputs.
+def results_dir(dataset: str) -> Path:
+    """Return the main result folder of one dataset (results/<dataset>/)."""
+    return define_dir(DIR_RESULTS, dataset)
+
+
+def participant_dir(dataset: str) -> Path:
+    """Return the per-participant folder of one dataset (archive/participant_level/<dataset>/)."""
+    return define_dir(DIR_PROJ, "archive", "participant_level", dataset)
+
+
+# Multiverse caches (local, gitignored): branch ICA cache and COMET working
+# directory (universe scripts in comet/scripts/, combined results in
+# comet/results/). They stay under results/multiverse/<dataset>/.
 DIR_MULTIVERSE = define_dir(DIR_RESULTS, "multiverse", ACTIVE_DATASET)
-DIR_MULTIVERSE_OUTPUTS = define_dir(DIR_MULTIVERSE, "outputs")
 DIR_MULTIVERSE_BRANCHES = define_dir(DIR_MULTIVERSE, "branches")
 DIR_MULTIVERSE_COMET = define_dir(DIR_MULTIVERSE, "comet")
 

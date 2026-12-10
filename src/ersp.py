@@ -4,8 +4,8 @@ Shared event-anchored gait-cycle warping and beta phase-contrast logic.
 The contrast is beta power in double stance versus swing.
 
 Single source of truth for the warp/phase-split/beta-reduction math used
-identically by the reference pipeline (prepana05_gaitcycles2tfr.py,
-prepana07_betaphase_stats.py) and the multiverse pipeline
+identically by the reference pipeline (06_gaitcycles2tfr.py,
+08_betaphase_stats.py) and the multiverse pipeline
 (multiverse_pipeline.py), so every universe computes the same contrast
 definition as the reference pipeline.
 """
@@ -13,6 +13,7 @@ definition as the reference pipeline.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import mne
@@ -30,10 +31,9 @@ from src.spatial_filter import apply_linear_roi
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
-    from pathlib import Path
 
 
-def load_group_anchors(ersp_dir: Path) -> tuple[float, float, float]:
+def load_group_anchors(anchors_dir: Path) -> tuple[float, float, float]:
     """
     Load the frozen group-median gait-event anchors.
 
@@ -41,44 +41,44 @@ def load_group_anchors(ersp_dir: Path) -> tuple[float, float, float]:
     (group_gait_event_anchors_frozen.json), not recomputed here or by any
     pipeline run.
 
-    Both the reference pipeline (prepana05_gaitcycles2tfr.py) and the
+    Both the reference pipeline (06_gaitcycles2tfr.py) and the
     multiverse pipeline (multiverse_pipeline.py) call this one function,
     so they always read the identical anchors -- this is what makes them
     comparable at all. Before 2026-08-07 this file was silently
-    recomputed and overwritten on every prepana05 run (pooled across
+    recomputed and overwritten on every 06_gaitcycles2tfr run (pooled across
     whatever subjects/settings happened to be active that run), which is
     what caused the reference-vs-multiverse pre-flight cross-check to
     mismatch: the multiverse's cached result and a same-day reference
     re-run were pooling different anchors without anyone changing any
-    code. See scripts/freeze_gait_anchors.py (run once, by hand) for how
+    code. See scripts/05_freeze_gait_anchors.py (run once, by hand) for how
     this file is (re)computed if it is ever deliberately updated.
 
     Parameters
     ----------
-    ersp_dir : Path
-        Dataset ERSP directory (``dirs["ersp"]``) containing
-        ``group_gait_event_anchors_frozen.json``.
+    anchors_dir : Path
+        Folder holding ``group_gait_event_anchors_frozen.json``: the dataset's main result
+        folder, ``results/<ds>/`` (``dirs["anchors"]``).
 
     Returns
     -------
     (A_lto, A_lhs, A_rto) : tuple of float
         Percent of gait cycle (0-100) for each event anchor.
     """
-    frozen_path = ersp_dir / "group_gait_event_anchors_frozen.json"
+    frozen_path = Path(anchors_dir) / "group_gait_event_anchors_frozen.json"
     if not frozen_path.exists():
         raise FileNotFoundError(
             f"{frozen_path} not found -- gait-event anchors are a frozen "
             "calibration input, not auto-computed. Run "
-            "scripts/freeze_gait_anchors.py deliberately, once, to create it."
+            "scripts/05_freeze_gait_anchors.py deliberately, once, to create it."
         )
     with open(frozen_path) as f:
         anchors = json.load(f)
     return anchors["A_lto_pct"], anchors["A_lhs_pct"], anchors["A_rto_pct"]
 
 
-def load_reference_anchors(ersp_dir: Path) -> tuple[float, ...]:
+def load_reference_anchors(anchors_dir: Path) -> tuple[float, ...]:
     """
-    Return the warp anchors for the REFERENCE pipeline only (prepana05/06/07).
+    Return the warp anchors for the REFERENCE pipeline only (06_gaitcycles2tfr/06/07).
 
     Computed group-median (via load_group_anchors above) UNLESS the
     active dataset defines a fixed override, src.config.
@@ -98,8 +98,8 @@ def load_reference_anchors(ersp_dir: Path) -> tuple[float, ...]:
 
     Parameters
     ----------
-    ersp_dir : Path
-        Dataset ERSP directory, as for load_group_anchors().
+    anchors_dir : Path
+        As for load_group_anchors() (``dirs["anchors"]``).
 
     Returns
     -------
@@ -118,7 +118,7 @@ def load_reference_anchors(ersp_dir: Path) -> tuple[float, ...]:
             "(2022), whose double-support windows are about 0-15 % and 50-65 %"
         )
         return tuple(fixed)
-    return load_group_anchors(ersp_dir)
+    return load_group_anchors(anchors_dir)
 
 
 def warp_cycle_to_grid(

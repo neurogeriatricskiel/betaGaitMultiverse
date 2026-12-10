@@ -85,11 +85,11 @@ TASK_WALK = "CS"  # BIDS task suffix for the walking recording
 MONTAGE_SOURCE = "standard_1005"  # assigned programmatically; no electrodes.tsv in this dataset
 
 # --- Gait event source ---
-EVENT_SOURCE = "mocap"  # prepana01 detects HS/TO from motion-capture heel/pelvis markers
+EVENT_SOURCE = "mocap"  # 01_prep_gaitevents detects HS/TO from motion-capture heel/pelvis markers
 MOCAP_SFREQ = 100  # Hz -- motion-capture sampling rate
 
 # --- Reference pipeline filter ---
-REFERENCE_HIGHPASS_HZ = 1.0  # Hz -- FIR high-pass of the reference pipeline (prepana02)
+REFERENCE_HIGHPASS_HZ = 1.0  # Hz -- FIR high-pass of the reference pipeline (02_raw2ica)
 
 # --- Reference pipeline ASR ---
 # Treadmill reference: ASR off (the setting of the stored results; see the

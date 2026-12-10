@@ -241,7 +241,7 @@ def load_gait_events_from_tsv(
     "sample" value (i.e. 0 at the segment start), matching the local
     time axis of a raw that has been cropped to the corresponding "CS"
     annotation window (see src.pipeline_steps._load_and_annotate_eeglab
-    and prepana04_clean2gaitcycles.py's raw.crop(walk_start, walk_stop))
+    and 04_clean2gaitcycles.py's raw.crop(walk_start, walk_stop))
     -- NOT absolute sample positions in the full recording.
 
     Parameters

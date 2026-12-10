@@ -9,7 +9,7 @@ compares it with the resolved src.config:
   d02_prep/sub-*_ica.fif         ICA method, extended flag, variance retained,
                                  high-pass of the data the ICA was fitted on
   d00_qc/sub-*_preprocessing_qc.json  ASR flag and cutoff (not stored in Raw)
-Used by scripts/qc/qc_applied_settings.py and at the end of prepana02.
+Used by supplementary/qc/scripts/qc_applied_settings.py and at the end of 02_raw2ica.
 """
 
 from __future__ import annotations

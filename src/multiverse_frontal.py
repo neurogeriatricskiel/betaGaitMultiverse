@@ -1,4 +1,6 @@
-"""Frontal diagnostics per multiverse universe (scripts/qc/qc_multiverse_frontal.py). Read-only.
+"""Frontal diagnostics per multiverse universe. Read-only.
+
+Used by supplementary/sensitivity/frontal_components/qc_multiverse_frontal.py.
 
 For one subject in one universe, from that universe's cached ICA-corrected
 data (results/multiverse/<ds>/branches/), the channel-level 13-30 Hz
@@ -111,7 +113,7 @@ def subject_universe(job: tuple[str, dict, str]) -> dict:
     path = mp.branch_dir_for(subject, decisions) / f"sub-{subject}_desc-icaClean_{rule}_raw.fif"
     raw = mne.io.read_raw_fif(path, preload=True, verbose=False)
     cycles = pd.read_csv(dirs["gait_events"] / f"sub-{subject}_cycles.tsv", sep="\t")
-    ds, sw, n = beta_phase_maps(raw, subject, cycles, load_group_anchors(dirs["ersp"]))
+    ds, sw, n = beta_phase_maps(raw, subject, cycles, load_group_anchors(dirs["anchors"]))
     times, avg = rd.heelstrike_average(raw, rd.heel_strike_times(cycles), HS_CHANNELS)
     return {
         "ds": ds, "sw": sw, "weights": linear_roi_weights(raw.info, center_ch=ROI_CENTER_CH),

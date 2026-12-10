@@ -39,9 +39,18 @@ from src.config import ROI_CENTER_CH
 # Fitted spheres ('auto', 'eeglab') put the Fp/AF row outside the circle
 # for the template (Fpz 1.13 / 1.15 R).
 TOPOMAP_HEAD_RADIUS = 0.095
-# Channels left out when sizing the colour mask (mastoid reference sites):
-# the mask is the head circle unless other channels lie outside it.
-TOPOMAP_MASK_EXCLUDE = ("M1", "M2", "A1", "A2")
+# Colour extent of every topography, as a multiple of the head radius (display
+# only; one value for both datasets and all producers). The colour fills a disc
+# of this radius around the sphere centre (extrapolate="head"); head outline,
+# nose and ears are drawn on top at the head radius, as in the figures before
+# the sphere change. Before that change MNE sized the disc as 1.01 x the
+# outermost channel: 1.169 R (treadmill, M1) and 1.270 R (overground, TP9/FT9/
+# TP10/FT10); measured in the old group figures 1.164 and 1.263. With the
+# sphere under Cz, M1/M2 sit at 1.237/1.228 R, outside 1.169 R. The smallest
+# disc holding every channel of both datasets is 1.257 R (overground TP9/FT9/
+# TP10/FT10); with MNE's own 1 % margin that is 1.27 R, the old overground
+# value. topomap_outlines raises if a channel would fall outside the disc.
+TOPOMAP_COLOUR_EXTENT = 1.27
 
 
 def topomap_sphere(info: mne.Info, center_ch: str = ROI_CENTER_CH) -> np.ndarray:
@@ -51,21 +60,23 @@ def topomap_sphere(info: mne.Info, center_ch: str = ROI_CENTER_CH) -> np.ndarray
 
 
 def topomap_outlines(info: mne.Info, sphere: np.ndarray) -> dict:
-    """Head, nose and ears for ``sphere``, with the colour mask centred on it.
+    """Head, nose and ears at the head radius; colour disc of TOPOMAP_COLOUR_EXTENT x R.
 
-    MNE 1.11 (``_make_head_outlines``) sizes the mask from the channel
-    distances to (0, 0), not to the sphere centre, so an off-origin sphere
-    enlarges and shifts the coloured disc. Here the mask is a circle around
-    the sphere centre that reaches the outermost channel (mastoids excluded),
-    and never less than the head circle.
+    Both are centred on the sphere centre (MNE 1.11's ``_make_head_outlines``
+    sizes the mask around (0, 0), which shifts the disc for an off-origin
+    sphere). Raises if a channel projects outside the colour disc.
     """
     from mne.channels.layout import _find_topomap_coords
     from mne.viz.topomap import _make_head_outlines
 
     sphere = np.asarray(sphere, float)
-    picks = [i for i, n in enumerate(info["ch_names"]) if n not in TOPOMAP_MASK_EXCLUDE]
-    xy = _find_topomap_coords(info, picks=picks, sphere=sphere) - sphere[:2]
-    scale = max(1.0, float(np.hypot(*xy.T).max()) * 1.01 / sphere[3])
+    xy = _find_topomap_coords(info, picks=list(range(len(info["ch_names"]))), sphere=sphere)
+    r_max = float(np.hypot(*(xy - sphere[:2]).T).max()) / sphere[3]
+    if r_max > TOPOMAP_COLOUR_EXTENT:
+        raise ValueError(
+            f"a channel lies at {r_max:.3f} R, outside the colour disc ({TOPOMAP_COLOUR_EXTENT} R)"
+        )
+    scale = TOPOMAP_COLOUR_EXTENT
     out = _make_head_outlines(sphere, np.zeros((1, 2)), "head", (0.0, 0.0))
     hx, hy = out["head"]
     out["mask_pos"] = (sphere[0] + scale * (hx - sphere[0]), sphere[1] + scale * (hy - sphere[1]))

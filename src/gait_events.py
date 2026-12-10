@@ -1,4 +1,4 @@
-"""Gait events per subject for reference stage 1 (prepana01): load the events."""
+"""Gait events per subject for reference stage 1 (01_prep_gaitevents): load the events."""
 
 from pathlib import Path
 from typing import NamedTuple

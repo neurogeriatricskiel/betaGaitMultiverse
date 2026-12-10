@@ -3,8 +3,8 @@
 One implementation of: cutting the STAND / CS segment of a concatenated
 recording, Morlet power of one gait cycle with the edge crop, the cycle's
 event positions in the cropped array, and the per-cycle log ratio to the
-standing baseline. Used by prepana04/05, src.multiverse_pipeline (and so
-mulana04) and src.averaging_order.
+standing baseline. Used by 04_clean2gaitcycles/05, src.multiverse_pipeline (and so
+13_zoom_universes) and src.averaging_order.
 """
 
 import mne

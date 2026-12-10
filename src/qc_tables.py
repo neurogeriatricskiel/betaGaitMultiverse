@@ -1,4 +1,4 @@
-"""Reviewer-facing QC tables of one dataset (scripts/qc/qc_build_tables.py). Read-only."""
+"""Reviewer-facing QC tables of one dataset (scripts/09_build_tables.py). Read-only."""
 
 import json
 import types
@@ -8,7 +8,7 @@ import mne
 import pandas as pd
 
 from src import config
-from src.config import DATASET, DATASET_LABELS, DIR_QC, EPOCH_DUR, MULTIVERSE_SUBJECTS, SUBJECTS
+from src.config import DATASET, DATASET_LABELS, EPOCH_DUR, MULTIVERSE_SUBJECTS, SUBJECTS
 from src.paths import get_dataset_dirs
 from src.qc import DUPLICATE_REPORT, STAGE_ORDER, load_cohort_variants
 
@@ -123,14 +123,14 @@ def treadmill_exclusions(dirs: dict) -> list[dict]:
 
 def overground_exclusions() -> list[dict]:
     """Return sub-019 (truncated at source) and the duplicates dropped from the primary cohort."""
-    qc = "results/pipeline/jacobsen/qc"
+    audit = "archive/participant_level/jacobsen"  # participant level, not distributed
     rows = [
         {
             "subject": "019",
             "stage": "all",
             "reason": "raw .fdt truncated at the source (OpenNeuro)",
             "numbers": "2142427 of 24999978 declared samples",
-            "source": f"src/config_jacobsen.py; {qc}/jacobsen_dataquality_audit.txt",
+            "source": f"src/config_jacobsen.py; {audit}/jacobsen_dataquality_audit.txt",
         }
     ]
     for subs, reason in (
@@ -145,7 +145,8 @@ def overground_exclusions() -> list[dict]:
                 "reason": reason,
                 "numbers": "kept in the n = 18 reference statistic and in every universe's "
                 "t_stats; dropped from dedup_diffs",
-                "source": f"{qc}/{DUPLICATE_REPORT}",
+                "source": "src/config_jacobsen.py (COHORT_PRIMARY); "
+                f"results/jacobsen/{DUPLICATE_REPORT}",
             }
         )
     return rows
@@ -168,7 +169,7 @@ def cohorts() -> dict:
         "multiverse": MULTIVERSE_SUBJECTS,
     }
     if DATASET == "jacobsen":
-        variants = load_cohort_variants(DIR_QC)
+        variants = load_cohort_variants()
         out["primary"] = variants["PRIMARY"]
         out["minimal_sensitivity"] = variants["MINIMAL"]
     for key in [k for k in out if isinstance(out[k], list)]:
@@ -204,7 +205,7 @@ def parameters_used() -> dict:
         except (TypeError, ValueError):
             snap[name] = repr(val)
     if config.DATASET == "jacobsen":
-        # prepana03 applies select_ics_jacobsen_paper_rule here, not ICLABEL_RULE
+        # 03_ica2clean applies select_ics_jacobsen_paper_rule here, not ICLABEL_RULE
         thr = config.ICLABEL_P_ARTIFACT_LIBERAL
         snap["ICLABEL_RULE"] = (
             f"jacobsen_paper_eye_muscle (exclude P(eye) > {thr:g} or P(muscle) > {thr:g})"

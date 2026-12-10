@@ -1,15 +1,15 @@
 """ERSP under two averaging orders, recomputed per cycle (QC only; both datasets).
 
-ours   : ERSP = mean_k 10*log10(P_k / P_standing)       (prepana05; the stored ERSP)
+ours   : ERSP = mean_k 10*log10(P_k / P_standing)       (06_gaitcycles2tfr; the stored ERSP)
 source : ERSP = 20*log10(mean_k |X_k| / mean |X_standing|), |X| = sqrt(P)
          (Jacobsen et al.'s order)
 
 The TFR, amplitude rejection, standing baseline and warp are those of
-prepana05 for config.TFR_MODE: per_cycle (src.cycle_tfr, src.reference_ersp,
+06_gaitcycles2tfr for config.TFR_MODE: per_cycle (src.cycle_tfr, src.reference_ersp,
 edge crop; cycle_ersp_orders) or continuous (src.continuous_tfr with
 magnitude=True); the recomputed "ours" is compared with the stored ERSP.
-Used by scripts/qc/qc_averaging_order.py, qc_log_averaging_bias.py and
-qc_join_transient.py.
+Used by qc_averaging_order.py, qc_log_averaging_bias.py
+(supplementary/sensitivity/averaging_order/) and qc_join_transient.py.
 """
 
 from collections.abc import Sequence
@@ -34,7 +34,7 @@ ERSP_COHORTS = ("PRIMARY", "FULL")
 
 
 def standing_power_and_magnitude(raw: mne.io.BaseRaw) -> tuple[np.ndarray, np.ndarray, list]:
-    """Standing baseline as mean power and as mean magnitude (prepana05's epochs).
+    """Standing baseline as mean power and as mean magnitude (06_gaitcycles2tfr's epochs).
 
     Parameters
     ----------
@@ -82,7 +82,7 @@ def cycle_ersp_orders(
     bm: np.ndarray,
     anchors: tuple[float, float, float],
 ) -> tuple[np.ndarray, np.ndarray, int]:
-    """Both-order ERSP from gait-cycle segments (prepana05's per-cycle loop).
+    """Both-order ERSP from gait-cycle segments (06_gaitcycles2tfr's per-cycle loop).
 
     Parameters
     ----------

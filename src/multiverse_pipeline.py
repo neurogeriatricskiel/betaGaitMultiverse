@@ -1,4 +1,4 @@
-"""Single-subject multiverse branch (mulana02) and the universe ERSP of mulana04.
+"""Single-subject multiverse branch (11_run_multiverse) and the universe ERSP of 13_zoom_universes.
 
 Three decision nodes (highpass_hz, asr_mode, iclabel_rule). The same
 event-anchored double-stance - swing beta contrast as the reference
@@ -154,7 +154,6 @@ def run_subject_multiverse(subject: str, decisions: dict) -> dict:
     dirs = get_dataset_dirs(DATASET)
     raw_dir = dirs["raw"]
     event_dir = dirs["gait_events"]
-    ersp_dir = dirs["ersp"]
 
     branch_dir = branch_dir_for(subject, decisions)
     iclabel_rule = decisions["iclabel_rule"]
@@ -185,7 +184,7 @@ def run_subject_multiverse(subject: str, decisions: dict) -> dict:
 
     raw_clean = apply_ica(raw, ica, subject, iclean_path=iclean_path)
 
-    anchors = load_group_anchors(ersp_dir)  # shared with the reference pipeline
+    anchors = load_group_anchors(dirs["anchors"])  # shared with the reference pipeline
     cycles = pd.read_csv(event_dir / f"sub-{subject}_cycles.tsv", sep="	")
     # Event-anchored double-stance / swing phase split (same anchors used
     # for warping below, so this is a fixed grid split -- see src.ersp)
@@ -203,7 +202,7 @@ def run_subject_multiverse(subject: str, decisions: dict) -> dict:
         )  # (n_ch, n_freqs)
         ersp_swing = ersp_per_cycle[:, :, :, swing_idx].mean(axis=(0, -1))  # (n_ch, n_freqs)
 
-    # Linear Cz-ROI beta-band reduction -- same as prepana07
+    # Linear Cz-ROI beta-band reduction -- same as 08_betaphase_stats
     weights = linear_roi_weights(raw_clean.info, center_ch=ROI_CENTER_CH)
     beta_double_stance = beta_roi_scalar(ersp_double_stance, weights, FREQS)
     beta_swing = beta_roi_scalar(ersp_swing, weights, FREQS)
@@ -337,7 +336,7 @@ def cached_universe_roi_ersp(
     if not iclean_path.exists():
         raise FileNotFoundError(
             f"sub-{subject}: no cached ICA-corrected data at {iclean_path} -- "
-            "run mulana02_run_multiverse.py for this universe first."
+            "run 11_run_multiverse.py for this universe first."
         )
     cycles = pd.read_csv(gait_events_dir / f"sub-{subject}_cycles.tsv", sep="	")
     if TFR_MODE == "continuous":

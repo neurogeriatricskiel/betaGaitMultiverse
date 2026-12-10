@@ -1,6 +1,6 @@
 """Channel-level checks of the reference beta contrast: ROI weights, sensitivity, ICA, heel strikes.
 
-Used by scripts/qc/qc_roi_channel_sensitivity.py, qc_ica_audit.py and
+Used by supplementary/sensitivity/roi_definition/qc_roi_channel_sensitivity.py, qc_ica_audit.py and
 qc_heelstrike_locked.py. Read-only: works on the stored stage-2 to stage-5
 files and never changes them. The linear ROI is linear in the channels, so a
 subject's stored ROI contrast equals sum_i w_i * c_i, with c_i the channel's
@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import ttest_1samp
 
-from src.config import DIR_QC, SUBJECTS
+from src.config import SUBJECTS
 from src.cycle_tfr import annotation_segment
 from src.ersp import BETA_FMAX, BETA_FMIN
 from src.qc import load_primary_cohort
@@ -46,7 +46,7 @@ class PhaseMaps(NamedTuple):
 def reference_cohort(dataset: str, dirs: dict) -> list[str]:
     """Return the reference cohort: treadmill subjects with a stage-5 ERSP; overground primary."""
     if dataset == "jacobsen":
-        return load_primary_cohort(DIR_QC)
+        return load_primary_cohort()
     return [s for s in SUBJECTS if (dirs["ersp"] / f"sub-{s}_ersp_double_stance.npy").exists()]
 
 

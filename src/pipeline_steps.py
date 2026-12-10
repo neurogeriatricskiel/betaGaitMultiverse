@@ -1,7 +1,7 @@
 """
 Shared preprocessing functions for betaGaitMultiverse.
 
-Used by both the reference pipeline (prepana scripts) and the
+Used by both the reference pipeline (numbered stage scripts) and the
 multiverse pipeline (multiverse_pipeline.py). Centralising this logic
 ensures both pipelines apply identical preprocessing for a given
 decision set.
@@ -65,7 +65,7 @@ def load_and_concatenate(
           annotated from its own events.tsv (see
           _load_and_annotate_eeglab).
 
-    Downstream code (prepana02-07, multiverse_pipeline.py) crops on the
+    Downstream code (stages 02-08, multiverse_pipeline.py) crops on the
     "STAND"/"CS" annotation names only and never branches on dataset.
 
     Parameters
@@ -208,7 +208,7 @@ def _load_and_annotate_eeglab(
     Load one continuous EEGLAB recording (Jacobsen ds003039) and annotate it.
 
     It gets the same "STAND"/"CS" segment names the shared pipeline crops
-    on for stepUpAms, so prepana02-07 and multiverse_pipeline.py need no
+    on for stepUpAms, so stages 02-08 and multiverse_pipeline.py need no
     dataset-specific branching beyond this loader.
 
     "STAND" <- the config.BASELINE_START_VALUE .. BASELINE_END_VALUE
@@ -602,7 +602,7 @@ def apply_ica(
     interpolates any remaining bad channels, and optionally saves
     the ICA-corrected raw to disk.
 
-    Called by prepana03 in the reference pipeline after visual ICA
+    Called by 03_ica2clean in the reference pipeline after visual ICA
     inspection, AND by multiverse_pipeline.run_subject_multiverse() (this
     function, unchanged, is the shared "apply this exclusion set" step
     for both pipelines -- see multiverse_pipeline.py's own docstring on
@@ -638,7 +638,7 @@ def apply_ica(
 
     if iclean_path is not None:
         # Default fmt="single" (float32). The reference pipeline
-        # (prepana04/05) reloads THIS file from disk for every
+        # (04_clean2gaitcycles/05) reloads THIS file from disk for every
         # downstream stage, so it inherits the quantization;
         # run_subject_multiverse() keeps using the in-memory `raw`
         # returned below and never reloads this save -- see docs/decisions.md

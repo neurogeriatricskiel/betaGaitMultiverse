@@ -1,4 +1,4 @@
-"""Gait-cycle EEG segments for reference stage 4 (prepana04)."""
+"""Gait-cycle EEG segments for reference stage 4 (04_clean2gaitcycles)."""
 
 from pathlib import Path
 from typing import NamedTuple

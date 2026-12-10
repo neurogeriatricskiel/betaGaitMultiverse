@@ -1,4 +1,4 @@
-"""Subject loop shared by the per-subject reference stages (prepana02-05)."""
+"""Subject loop shared by the per-subject reference stages (stages 02-06)."""
 
 import argparse
 import traceback

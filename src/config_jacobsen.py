@@ -1,7 +1,8 @@
 """Per-dataset settings of the overground dataset (key "jacobsen").
 
-Jacobsen et al. 2020 outdoor free-walking study (OpenNeuro ds003039,
-"A walk in the park?", task-neurCorrYoung).
+Overground walking data of Jacobsen et al. (2022): OpenNeuro ds003039 version 1.0.2
+("free walking study", task-neurCorrYoung; the dataset's own linked paper is
+Jacobsen et al. 2020, "A walk in the park?").
 
 Encodes everything the shared
 reference pipeline needs to treat this dataset like the treadmill one --
@@ -19,7 +20,7 @@ ROOT_DIRNAME = "jacobsen"  # datasets/jacobsen/
 
 # sub-001 .. sub-019 (BIDS zero-padded 3-digit IDs; N=19, all young adults 19-32y)
 # All 19 subjects' raw data are downloaded (see
-# scripts/setup/00_download_openneuro_dataset.py), but sub-019 is EXCLUDED
+# scripts/00_download_openneuro_dataset.py), but sub-019 is EXCLUDED
 # from SUBJECTS below.
 #
 # KNOWN ISSUE -- sub-019's *_eeg.fdt is truncated AT THE SOURCE on
@@ -45,11 +46,70 @@ SUBJECTS = [f"{i:03d}" for i in range(1, 19)]  # sub-001..sub-018 (sub-019 exclu
 # Multiverse cohort = all 18 subjects (no ICA/AutoReject exclusion was
 # needed, unlike treadmill S2/S10/S21). The source dataset contains
 # duplicate recordings (sub-005 == sub-007 and sub-009 == sub-013 exact;
-# sub-006/008 inconsistent events -- results/pipeline/jacobsen/qc/
-# jacobsen_duplicate_recordings.txt). They are handled at the reporting layer:
-# the primary statistic and the multiverse pkl's per-universe
-# "dedup_diffs" field use the 14-subject primary cohort.
+# sub-006/008 inconsistent events -- supplementary/qc/scripts/qc_jacobsen_duplicate_audit.py;
+# group statistics in results/jacobsen/jacobsen_duplicate_recordings.txt). They are
+# handled at the reporting layer: the primary statistic and the multiverse pkl's
+# per-universe "dedup_diffs" field use the 14-subject primary cohort.
 MULTIVERSE_SUBJECTS = SUBJECTS
+
+# Overground cohort variants (participant codes only), as derived by the duplicate audit;
+# tests/test_cohorts.py checks them against the audit report.
+# FULL: every subject. PRIMARY (headline, n = 14): one of each exact-duplicate pair dropped and
+# both members of the inconsistent pair dropped. MINIMAL (n = 16): exact-duplicate pairs only.
+COHORT_FULL = [
+    "001",
+    "002",
+    "003",
+    "004",
+    "005",
+    "006",
+    "007",
+    "008",
+    "009",
+    "010",
+    "011",
+    "012",
+    "013",
+    "014",
+    "015",
+    "016",
+    "017",
+    "018",
+]
+COHORT_PRIMARY = [
+    "001",
+    "002",
+    "003",
+    "004",
+    "005",
+    "009",
+    "010",
+    "011",
+    "012",
+    "014",
+    "015",
+    "016",
+    "017",
+    "018",
+]
+COHORT_MINIMAL = [
+    "001",
+    "002",
+    "003",
+    "004",
+    "005",
+    "006",
+    "008",
+    "009",
+    "010",
+    "011",
+    "012",
+    "014",
+    "015",
+    "016",
+    "017",
+    "018",
+]
 
 # --- Recording / file format ---
 EEG_FORMAT = "eeglab"  # .set/.fdt, loaded via mne.io.read_raw_eeglab
@@ -64,7 +124,7 @@ MONTAGE_SOURCE = (
 # --- Gait event source ---
 # Gait events (LeftHS/RightHS/LeftTO/RightTO) are pre-computed by the
 # dataset authors from foot-worn accelerometers (~2 ms reported
-# accuracy) and distributed as rows in events.tsv -- prepana01 reads
+# accuracy) and distributed as rows in events.tsv -- 01_prep_gaitevents reads
 # them directly instead of detecting from motion capture.
 #
 # LABEL INCONSISTENCY -- sub-018 uses a different naming convention for
@@ -103,22 +163,21 @@ SEGMENT_END_VALUE = "end_easy"
 # baseline. Re-verified per-subject (2026-08-10, all 18 analysis
 # subjects): both markers present exactly once, every window is exactly
 # 240.0s, and every window falls strictly between start_restEEG and
-# start_easy (never overlapping the walking task) -- see
-# results/pipeline/jacobsen/_archive_asr20_restEEG_reference/ for the
-# prior baseline's outputs, kept for comparison.
+# start_easy (never overlapping the walking task). The prior baseline's
+# outputs were compared locally and are not distributed.
 BASELINE_START_VALUE = "start_standing"
 BASELINE_END_VALUE = "end_standing"
 
 # --- Reference-pipeline-only overrides (source-study values) ----------
-# These apply ONLY to the reference pipeline (prepana02-07),
-# not to the multiverse (mulana01/02/03, src.multiverse_pipeline), which
+# These apply ONLY to the reference pipeline (stages 02-08),
+# not to the multiverse (10_create_multiverse/02/03, src.multiverse_pipeline), which
 # keeps its own dataset-agnostic 3x3x3 grid (highpass_hz/asr_mode/
 # iclabel_rule) identical between stepUpAms and Jacobsen -- see docs/decisions.md
 # for the rationale (two different reference pipelines, one identical
 # multiverse, is the intentional design).
 #
 #   REFERENCE_HIGHPASS_HZ         -- the source study's 0.2 Hz analysis
-#                                     high-pass (prepana02).
+#                                     high-pass (02_raw2ica).
 #   REFERENCE_ICA_FIT_HIGHPASS_HZ -- separate, more aggressive high-pass
 #                                     (paper's ICA_bandpass_fmin) applied
 #                                     ONLY to the copy of the data ICA is
@@ -142,7 +201,7 @@ BASELINE_END_VALUE = "end_standing"
 #                                     see src.ersp.load_reference_anchors).
 #                                     Imposed, not data-derived: used ONLY
 #                                     by the reference pipeline
-#                                     (prepana05/06/07); the Jacobsen
+#                                     (06_gaitcycles2tfr/06/07); the Jacobsen
 #                                     multiverse keeps using the computed
 #                                     group-median anchors from
 #                                     group_gait_event_anchors_frozen.json,

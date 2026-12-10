@@ -1,4 +1,4 @@
-"""Reference group ERSP figure (prepana06): heatmap, beta trace, events and topographies."""
+"""Reference group ERSP figure (07_plot_betagait): heatmap, beta trace, events and topographies."""
 
 from pathlib import Path
 
@@ -70,7 +70,7 @@ def load_group(cohort: list[str], dirs: dict, anchors: tuple[float, float, float
         else:
             weights = linear_roi_weights(raw_ref.info, center_ch=ROI_CENTER_CH)
         ersp_roi = apply_linear_roi(ersp, weights)  # (n_freqs, 101)
-        ersp_beta = ersp[:, BETA_MASK, :]  # per-channel beta topographies, prepana05 windows
+        ersp_beta = ersp[:, BETA_MASK, :]  # per-channel beta topographies, stage-06 windows
         g["beta_whole"].append(ersp_beta.mean(axis=(1, 2)))
         g["beta_swing"].append(ersp_beta[:, :, swing_idx].mean(axis=(1, 2)))
         g["beta_ds"].append(ersp_beta[:, :, double_stance_idx].mean(axis=(1, 2)))

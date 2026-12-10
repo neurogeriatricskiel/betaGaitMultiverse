@@ -18,7 +18,7 @@ def phase_beta_values(subject: str, ersp_dir: Path) -> tuple[float, float] | Non
     subject : str
         Subject ID.
     ersp_dir : pathlib.Path
-        Folder of the prepana05 outputs.
+        Folder of the 06_gaitcycles2tfr outputs.
 
     Returns
     -------

@@ -5,7 +5,8 @@ Each reference stage writes one JSON record per subject with log_qc()
 them into one TSV. Flags: pass = all metrics in range; warn = a metric at
 the boundary (usable, inspect); fail = a critical metric out of range.
 The overground cohorts (FULL n = 18, PRIMARY n = 14, MINIMAL n = 16) are
-read from jacobsen_duplicate_recordings.txt.
+src.config_jacobsen.COHORT_*; their group statistics are read from
+results/jacobsen/jacobsen_duplicate_recordings.txt.
 """
 
 from __future__ import annotations
@@ -31,13 +32,30 @@ ERSP_MIN_CYCLES_FAIL, ERSP_MIN_CYCLES_WARN, ERSP_MIN_RANGE_DB = 20, 50, 1.0
 BASELINE_POWER_RANGE_V2 = (1e-13, 1e-9)  # plausible mean standing power
 
 
-def load_cohort_variants(qc_dir: Path | str) -> dict[str, list[str]]:
-    """Read the overground cohorts from jacobsen_duplicate_recordings.txt.
+def load_cohort_variants() -> dict[str, list[str]]:
+    """Return the overground cohorts (participant codes; src.config_jacobsen.COHORT_*).
+
+    Returns
+    -------
+    dict
+        {"FULL": [...], "PRIMARY": [...], "MINIMAL": [...]}.
+    """
+    from src import config_jacobsen as cj
+
+    return {
+        "FULL": list(cj.COHORT_FULL),
+        "PRIMARY": list(cj.COHORT_PRIMARY),
+        "MINIMAL": list(cj.COHORT_MINIMAL),
+    }
+
+
+def parse_cohort_variants(report: Path | str) -> dict[str, list[str]]:
+    """Read the cohort code lists from a duplicate-recording report (tests/test_cohorts.py).
 
     Parameters
     ----------
-    qc_dir : path-like
-        Overground QC folder.
+    report : path-like
+        ``jacobsen_duplicate_recordings.txt`` (public group copy or the full report).
 
     Returns
     -------
@@ -46,20 +64,20 @@ def load_cohort_variants(qc_dir: Path | str) -> dict[str, list[str]]:
         the first "(a) FULL", "(b) PRIMARY" and "(c) MINIMAL" table rows.
     """
     variants = {}
-    for line in (Path(qc_dir) / DUPLICATE_REPORT).read_text().splitlines():
+    for line in Path(report).read_text().splitlines():
         m = re.match(r"\s*\((a|b|c)\) (FULL|PRIMARY|MINIMAL)\b", line)
         if m and m.group(2) not in variants and "," in line.split()[-1]:
             variants[m.group(2)] = line.split()[-1].split(",")
     return variants
 
 
-def load_cohort_stats(qc_dir: Path | str) -> dict[str, tuple[float, float, float]]:
+def load_cohort_stats(results_dir: Path | str) -> dict[str, tuple[float, float, float]]:
     """Read the stored reference statistics of the overground cohorts.
 
     Parameters
     ----------
-    qc_dir : path-like
-        Overground QC folder.
+    results_dir : path-like
+        Overground main result folder (results/jacobsen/).
 
     Returns
     -------
@@ -67,7 +85,7 @@ def load_cohort_stats(qc_dir: Path | str) -> dict[str, tuple[float, float, float
         {"FULL" / "PRIMARY" / "MINIMAL": (t, p, mean difference in dB)}.
     """
     out = {}
-    for line in (Path(qc_dir) / DUPLICATE_REPORT).read_text().splitlines():
+    for line in (Path(results_dir) / DUPLICATE_REPORT).read_text().splitlines():
         m = re.match(
             r"\s*\((a|b|c)\) (FULL|PRIMARY|MINIMAL).*?\s(\d+)\s+(\d+)\s+([-\d.]+)\s+"
             r"([\d.e-]+)\s+([+-][\d.]+) dB",
@@ -78,13 +96,8 @@ def load_cohort_stats(qc_dir: Path | str) -> dict[str, tuple[float, float, float
     return out
 
 
-def load_primary_cohort(qc_dir: Path | str) -> list[str]:
+def load_primary_cohort() -> list[str]:
     """Return the overground PRIMARY independent-recordings cohort (n = 14).
-
-    Parameters
-    ----------
-    qc_dir : path-like
-        Overground QC folder.
 
     Returns
     -------
@@ -92,10 +105,7 @@ def load_primary_cohort(qc_dir: Path | str) -> list[str]:
         Subject IDs; the cohort of the primary statistic and of the
         multiverse pkl's "dedup_diffs" field.
     """
-    variants = load_cohort_variants(qc_dir)
-    if "PRIMARY" not in variants:
-        raise RuntimeError(f"No '(b) PRIMARY' row found in {Path(qc_dir) / DUPLICATE_REPORT}")
-    return variants["PRIMARY"]
+    return load_cohort_variants()["PRIMARY"]
 
 
 def gait_events_qc(cycles_df: pd.DataFrame) -> tuple[str, dict]:

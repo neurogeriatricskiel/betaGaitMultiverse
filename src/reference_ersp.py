@@ -1,4 +1,4 @@
-"""ERSP of one subject for reference stage 5 (prepana05).
+"""ERSP of one subject for reference stage 5 (06_gaitcycles2tfr).
 
 TFR_MODE "per_cycle" (subject_ersp): per gait cycle Morlet power, edge
 crop, amplitude rejection and the 4-segment warp to the reference anchors
