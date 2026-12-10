@@ -1,0 +1,55 @@
+{
+ "jobs": {
+  "stepup": {
+   "expected": 405,
+   "with_output": 405,
+   "passed": 405,
+   "failed": 0,
+   "max_abs_diff_db": 0.0,
+   "seconds_median": 22.14966607093811,
+   "n_cycles_range": [
+    264,
+    302
+   ]
+  },
+  "jacobsen": {
+   "expected": 378,
+   "with_output": 378,
+   "passed": 378,
+   "failed": 0,
+   "max_abs_diff_db": 0.0,
+   "seconds_median": 23.065818667411804,
+   "n_cycles_range": [
+    200,
+    281
+   ]
+  }
+ },
+ "groups": {
+  "stepup": {
+   "complete": 27,
+   "passed": 27,
+   "failed": 0,
+   "max_d_mean": 4.85760309754113e-07,
+   "max_d_t": 4.80501713084891e-07
+  },
+  "jacobsen": {
+   "complete": 27,
+   "passed": 27,
+   "failed": 0,
+   "max_d_mean": 4.936921069176314e-07,
+   "max_d_t": 4.904218173784614e-07
+  }
+ },
+ "export": {
+  "stepup": {
+   "bytes": 1467687,
+   "max_abs_rounding_error": 4.9999833107050584e-05
+  },
+  "jacobsen": {
+   "bytes": 1466673,
+   "max_abs_rounding_error": 4.999985313886013e-05
+  }
+ },
+ "all_passed": true
+}
