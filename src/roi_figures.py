@@ -11,7 +11,6 @@ from scipy.stats import ttest_rel
 
 from src import plot_style as ps
 from src.ersp import BETA_FMAX, BETA_FMIN
-from src.reference_ersp import FREQS
 from src.spatial_filter import topomap_kwargs
 
 if TYPE_CHECKING:
@@ -32,13 +31,16 @@ def profile_lines(maps: PhaseMaps, channel: str) -> list[str]:
         (maps.ds[:, i] - maps.sw[:, i]).mean(0),
     )
     t = ttest_rel(maps.ds[:, i], maps.sw[:, i], axis=0)[0]
+    freqs = maps.freqs
+    shown = [f for f in PROFILE_FREQS if f <= freqs[-1]]
     lines = [
-        f"  {channel}: DS-swing peak {diff.max():+.2f} dB at {FREQS[np.argmax(diff)]:.0f} Hz; "
-        f"monotonic increase 8-60 Hz: {bool(np.all(np.diff(diff) >= 0))}",
-        "     f(Hz):    " + " ".join(f"{f:>6.0f}" for f in PROFILE_FREQS),
+        f"  {channel}: DS-swing peak {diff.max():+.2f} dB at {freqs[np.argmax(diff)]:.0f} Hz; "
+        f"monotonic increase {freqs[0]:.0f}-{freqs[-1]:.0f} Hz: "
+        f"{bool(np.all(np.diff(diff) >= 0))}",
+        "     f(Hz):    " + " ".join(f"{f:>6.0f}" for f in shown),
     ]
     for label, arr in (("DS", ds), ("swing", sw), ("DS-sw", diff), ("t", t)):
-        cols = " ".join(f"{arr[np.argmin(np.abs(FREQS - f))]:>+6.2f}" for f in PROFILE_FREQS)
+        cols = " ".join(f"{arr[np.argmin(np.abs(freqs - f))]:>+6.2f}" for f in shown)
         lines.append(f"     {label:<9} {cols}")
     return lines
 
@@ -50,9 +52,9 @@ def draw_freq_profile(maps: PhaseMaps, dataset: str, out_path: Path) -> list[str
     lines = []
     for ax, channel in zip(axes, ("Fpz", "Cz"), strict=True):
         i = maps.ch_names.index(channel)
-        ax.plot(FREQS, maps.ds[:, i].mean(0), label="double stance")
-        ax.plot(FREQS, maps.sw[:, i].mean(0), label="swing")
-        ax.plot(FREQS, (maps.ds[:, i] - maps.sw[:, i]).mean(0), "k", label="DS - swing")
+        ax.plot(maps.freqs, maps.ds[:, i].mean(0), label="double stance")
+        ax.plot(maps.freqs, maps.sw[:, i].mean(0), label="swing")
+        ax.plot(maps.freqs, (maps.ds[:, i] - maps.sw[:, i]).mean(0), "k", label="DS - swing")
         ax.axvspan(BETA_FMIN, BETA_FMAX, color="0.9")
         ax.axhline(0, color="0.5", lw=0.8)
         ax.set_title(channel)
@@ -66,7 +68,7 @@ def draw_freq_profile(maps: PhaseMaps, dataset: str, out_path: Path) -> list[str
 
 
 def draw_contrast_topography(
-    contrast: np.ndarray, info: mne.Info, dataset: str, n: int, out_path: Path
+    contrast: np.ndarray, info: mne.Info, dataset: str, n: int, out_path: Path, note: str = ""
 ) -> None:
     """Supplementary topography of the per-channel beta contrast, unclipped.
 
@@ -82,6 +84,8 @@ def draw_contrast_topography(
         Subjects averaged.
     out_path : pathlib.Path
         PNG path.
+    note : str
+        Appended to the subtitle (e.g. the spectral PCA setting); empty by default.
 
     Notes
     -----
@@ -97,7 +101,8 @@ def draw_contrast_topography(
     ps.add_header(
         fig,
         ps.figure_title(dataset, "beta contrast per channel", n),
-        f"Double stance - swing, {BETA_FMIN:.0f}-{BETA_FMAX:.0f} Hz, dB re standing baseline",
+        f"Double stance - swing, {BETA_FMIN:.0f}-{BETA_FMAX:.0f} Hz, dB re standing baseline"
+        + (f"; {note}" if note else ""),
         f"Colour scale +/-{vlim:.2f} dB (largest channel value, unclipped), white = 0 dB",
     )
     im, _ = mne.viz.plot_topomap(

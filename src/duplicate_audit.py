@@ -465,7 +465,9 @@ VARIANT_NOTES = [
 ]
 
 
-def cohort_statistic_lines(clean: list, inconsistent: list, betas: dict) -> list[str]:
+def cohort_statistic_lines(
+    clean: list, inconsistent: list, betas: dict, note: str = ""
+) -> list[str]:
     """Duplicate-pair consistency and the three cohort t-tests (Check 5 tables)."""
     lines = [
         "",
@@ -485,6 +487,7 @@ def cohort_statistic_lines(clean: list, inconsistent: list, betas: dict) -> list
         "",
         "-" * 78,
         "Group paired t-test (double_stance - swing), reported three ways",
+        *([f"({note})"] if note else []),
         "-" * 78,
         f"  {'Variant':<26}{'N':>4}{'df':>5}{'t':>8}{'p':>10}{'mean_diff':>12}   Included subjects",
     ]
@@ -499,7 +502,9 @@ def cohort_statistic_lines(clean: list, inconsistent: list, betas: dict) -> list
     return lines + VARIANT_NOTES
 
 
-def duplicate_report_lines(clean: list, inconsistent: list, ersp_dir: Path) -> list[str]:
+def duplicate_report_lines(
+    clean: list, inconsistent: list, ersp_dir: Path, spca: bool = False, note: str = ""
+) -> list[str]:
     """Full text of jacobsen_duplicate_recordings.txt (Check 5).
 
     Parameters
@@ -508,6 +513,10 @@ def duplicate_report_lines(clean: list, inconsistent: list, ersp_dir: Path) -> l
         Duplicate groups among the analysis subjects (``classify_groups``).
     ersp_dir : pathlib.Path
         06_gaitcycles2tfr outputs, for the beta double-stance and swing values.
+    spca : bool
+        Apply the spectral PCA node first (src.reference_input; the overground reference).
+    note : str
+        Printed under the t-test heading (the spectral PCA setting).
 
     Returns
     -------
@@ -516,7 +525,7 @@ def duplicate_report_lines(clean: list, inconsistent: list, ersp_dir: Path) -> l
     lines = duplicate_group_lines(clean, inconsistent)
     betas, missing = {}, []
     for sub in ANALYSIS_SUBJECTS:
-        values = phase_beta_values(sub, ersp_dir)
+        values = phase_beta_values(sub, ersp_dir, spca)
         if values is None:
             missing.append(sub)
         else:
@@ -530,7 +539,7 @@ def duplicate_report_lines(clean: list, inconsistent: list, ersp_dir: Path) -> l
         ]
     if missing:
         lines += ["", f"NOTE: missing ERSP outputs for {missing} -- excluded from stats below."]
-    return lines + cohort_statistic_lines(clean, inconsistent, betas)
+    return lines + cohort_statistic_lines(clean, inconsistent, betas, note)
 
 
 def summary_lines(n_unique_fdt: int, fdt_groups: list, load_results: dict) -> list[str]:

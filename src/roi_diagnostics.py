@@ -23,6 +23,7 @@ from src.cycle_tfr import annotation_segment
 from src.ersp import BETA_FMAX, BETA_FMIN
 from src.qc import load_primary_cohort
 from src.reference_ersp import FREQS
+from src.reference_input import reference_phase_maps
 
 BETA = (FREQS >= BETA_FMIN) & (FREQS <= BETA_FMAX)
 FRONTAL = re.compile(r"^(Fp|AF)")
@@ -41,6 +42,7 @@ class PhaseMaps(NamedTuple):
     ds: np.ndarray  # (n_subjects, n_channels, n_freqs), dB
     sw: np.ndarray
     weights: np.ndarray  # (n_subjects, n_channels)
+    freqs: np.ndarray = FREQS  # frequencies of ds / sw (8-40 Hz with spectral PCA)
 
 
 def reference_cohort(dataset: str, dirs: dict) -> list[str]:
@@ -50,7 +52,7 @@ def reference_cohort(dataset: str, dirs: dict) -> list[str]:
     return [s for s in SUBJECTS if (dirs["ersp"] / f"sub-{s}_ersp_double_stance.npy").exists()]
 
 
-def load_phase_maps(cohort: list[str], dirs: dict) -> PhaseMaps:
+def load_phase_maps(cohort: list[str], dirs: dict, spca: bool = False) -> PhaseMaps:
     """Load the stored phase maps, ROI weights and channel info of every cohort subject.
 
     Parameters
@@ -59,6 +61,8 @@ def load_phase_maps(cohort: list[str], dirs: dict) -> PhaseMaps:
         Subject IDs.
     dirs : dict
         Dataset folders (src.paths.get_dataset_dirs).
+    spca : bool
+        Apply the spectral PCA node first (src.reference_input; the overground reference).
 
     Returns
     -------
@@ -66,23 +70,26 @@ def load_phase_maps(cohort: list[str], dirs: dict) -> PhaseMaps:
         Raises AssertionError if the channel order differs between subjects.
     """
     infos, ds, sw, w = [], [], [], []
+    freqs = FREQS
     for s in cohort:
         raw = mne.io.read_raw_fif(
             dirs["clean"] / f"sub-{s}_desc-icaClean_concat_raw.fif", verbose=False
         )
         infos.append(raw.info)
         assert raw.ch_names == infos[0].ch_names, f"channel order differs for {s}"
-        ds.append(np.load(dirs["ersp"] / f"sub-{s}_ersp_double_stance.npy"))
-        sw.append(np.load(dirs["ersp"] / f"sub-{s}_ersp_swing.npy"))
+        d, b, freqs = reference_phase_maps(s, dirs["ersp"], spca)
+        ds.append(d)
+        sw.append(b)
         w.append(np.load(dirs["ersp"] / f"sub-{s}_roi_weights.npy"))
     return PhaseMaps(
-        list(cohort), infos[0].ch_names, infos, np.stack(ds), np.stack(sw), np.stack(w)
+        list(cohort), infos[0].ch_names, infos, np.stack(ds), np.stack(sw), np.stack(w), freqs
     )
 
 
 def channel_contrast(maps: PhaseMaps) -> np.ndarray:
     """Per subject and channel: mean 13-30 Hz double stance minus swing, dB (n_subjects, n_ch)."""
-    return (maps.ds - maps.sw)[:, :, BETA].mean(-1)
+    beta = (maps.freqs >= BETA_FMIN) & (maps.freqs <= BETA_FMAX)
+    return (maps.ds - maps.sw)[:, :, beta].mean(-1)
 
 
 def channel_mask(ch_names: list[str], pattern: re.Pattern) -> np.ndarray:

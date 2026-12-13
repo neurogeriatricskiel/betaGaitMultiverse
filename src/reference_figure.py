@@ -13,6 +13,7 @@ from matplotlib.gridspec import SubplotSpec
 from src import plot_style as ps
 from src.config import PIPELINE_TFR_FMAX, ROI_CENTER_CH, TFR_FMIN, TFR_N_POINTS
 from src.ersp import BETA_FMAX, BETA_FMIN, phase_split_indices
+from src.reference_input import reference_ersp
 from src.spatial_filter import apply_linear_roi, linear_roi_weights, topomap_kwargs
 
 FREQS = np.arange(TFR_FMIN, int(PIPELINE_TFR_FMAX) + 1)
@@ -34,7 +35,9 @@ def print_event_positions(subject: str, ersp_roi: np.ndarray, cycles: pd.DataFra
     )
 
 
-def load_group(cohort: list[str], dirs: dict, anchors: tuple[float, float, float]) -> dict:
+def load_group(
+    cohort: list[str], dirs: dict, anchors: tuple[float, float, float], spca: bool = False
+) -> dict:
     """Per-subject ROI ERSP, beta topographies and ROI phase values of the cohort.
 
     Parameters
@@ -45,19 +48,22 @@ def load_group(cohort: list[str], dirs: dict, anchors: tuple[float, float, float
         Dataset folders.
     anchors : tuple of float
         Anchors the ERSP arrays were warped to.
+    spca : bool
+        Apply the spectral PCA node first (src.reference_input; the overground reference).
 
     Returns
     -------
     dict
-        Lists "ersp", "beta_whole", "beta_swing", "beta_ds", "roi_ds", "roi_sw"
-        and the channel "info" of the last subject loaded.
+        Lists "ersp", "beta_whole", "beta_swing", "beta_ds", "roi_ds", "roi_sw",
+        the channel "info" of the last subject loaded and the "freqs" of the ERSP.
     """
     double_stance_idx, swing_idx = phase_split_indices(anchors, n_points=TFR_N_POINTS)
     g = {k: [] for k in ("ersp", *TOPO_KEYS, "roi_ds", "roi_sw")}
     g["info"] = None
+    g["freqs"] = FREQS
     for subject in cohort:
         try:
-            ersp = np.load(dirs["ersp"] / f"sub-{subject}_ersp_beta.npy")  # (n_ch, n_freqs, 101)
+            ersp, freqs = reference_ersp(subject, dirs["ersp"], spca)  # (n_ch, n_freqs, 101)
             cycles = pd.read_csv(dirs["gaitepochs"] / f"sub-{subject}_cycles_kept.tsv", sep="\t")
             raw_path = dirs["clean"] / f"sub-{subject}_desc-icaClean_concat_raw.fif"
             raw_ref = mne.io.read_raw_fif(raw_path, preload=False, verbose=False)
@@ -70,12 +76,14 @@ def load_group(cohort: list[str], dirs: dict, anchors: tuple[float, float, float
         else:
             weights = linear_roi_weights(raw_ref.info, center_ch=ROI_CENTER_CH)
         ersp_roi = apply_linear_roi(ersp, weights)  # (n_freqs, 101)
-        ersp_beta = ersp[:, BETA_MASK, :]  # per-channel beta topographies, stage-06 windows
+        beta_mask = (freqs >= BETA_FMIN) & (freqs <= BETA_FMAX)
+        g["freqs"] = freqs
+        ersp_beta = ersp[:, beta_mask, :]  # per-channel beta topographies, stage-06 windows
         g["beta_whole"].append(ersp_beta.mean(axis=(1, 2)))
         g["beta_swing"].append(ersp_beta[:, :, swing_idx].mean(axis=(1, 2)))
         g["beta_ds"].append(ersp_beta[:, :, double_stance_idx].mean(axis=(1, 2)))
-        g["roi_ds"].append(float(ersp_roi[BETA_MASK][:, double_stance_idx].mean()))
-        g["roi_sw"].append(float(ersp_roi[BETA_MASK][:, swing_idx].mean()))
+        g["roi_ds"].append(float(ersp_roi[beta_mask][:, double_stance_idx].mean()))
+        g["roi_sw"].append(float(ersp_roi[beta_mask][:, swing_idx].mean()))
         g["ersp"].append(ersp_roi)
         g["info"] = raw_ref.info
         print_event_positions(subject, ersp_roi, cycles)
@@ -123,6 +131,8 @@ def render_reference_figure(
     n_subjects: int,
     dataset: str,
     out_path: Path,
+    freqs: np.ndarray = FREQS,
+    spca: bool = False,
 ) -> None:
     """Save heatmap + beta trace + events + phase bar, three topographies and two colour bars.
 
@@ -142,13 +152,23 @@ def render_reference_figure(
         "stepup" or "jacobsen".
     out_path : pathlib.Path
         PNG path.
+    freqs : numpy.ndarray
+        Frequencies of ``ersp_group`` (8-40 Hz with spectral PCA).
+    spca : bool
+        Spectral PCA applied (colour ranges ``ps.REFERENCE_SPCA_VLIM``; noted in the header).
     """
-    vlim = ps.ERSP_VLIM[(dataset, "reference")]
-    topo_vlim = ps.TOPO_VLIM[dataset]
-    ps.report_clipping("reference heatmap", [ersp_group], vlim)
-    ps.report_clipping("reference topographies (channels)", topos, topo_vlim)
-    beta_trace = ersp_group[BETA_MASK].mean(axis=0)
-    trace_ylim = ps.TRACE_YLIM[dataset]
+    if spca:
+        vlim, topo_vlim, trace_ylim = (ps.REFERENCE_SPCA_VLIM[dataset][k]
+                                       for k in ("heatmap", "topo", "trace"))  # fmt: skip
+        cands = ps.REFERENCE_SPCA_VLIM_CANDIDATES
+    else:
+        vlim = ps.ERSP_VLIM[(dataset, "reference")]
+        topo_vlim = ps.TOPO_VLIM[dataset]
+        trace_ylim = ps.TRACE_YLIM[dataset]
+        cands = ps.VLIM_CANDIDATES
+    ps.report_clipping("reference heatmap", [ersp_group], vlim, candidates=cands)
+    ps.report_clipping("reference topographies (channels)", topos, topo_vlim, candidates=cands)
+    beta_trace = ersp_group[(freqs >= BETA_FMIN) & (freqs <= BETA_FMAX)].mean(axis=0)
     print(f"  Beta trace {beta_trace.min():+.3f} .. {beta_trace.max():+.3f} dB  (y {trace_ylim})")
 
     ps.apply_rc()
@@ -170,11 +190,12 @@ def render_reference_figure(
     ps.add_header(
         fig,
         ps.figure_title(dataset, "group ERSP over the gait cycle", n_subjects),
-        ps.figure_subtitle(FREQS[0], FREQS[-1]),
+        ps.figure_subtitle(freqs[0], freqs[-1])
+        + ("; spectral PCA: PC1 removed (fit per participant)" if spca else ""),
         ps.heatmap_topo_note(vlim, topo_vlim),
     )
     im = ps.draw_heatmap(
-        ax_heat, ersp_group, FREQS, vlim, anchors, beta_band=(BETA_FMIN, BETA_FMAX)
+        ax_heat, ersp_group, freqs, vlim, anchors, beta_band=(BETA_FMIN, BETA_FMAX)
     )
     ps.draw_beta_trace(ax_beta, beta_trace, trace_ylim, anchors)
     ps.draw_event_row(ax_events, anchors)

@@ -19,6 +19,7 @@ from src import plot_style as ps
 from src.config import ROI_CENTER_CH
 from src.ersp import BETA_FMAX, BETA_FMIN
 from src.reference_ersp import FREQS
+from src.reference_input import reference_ersp
 from src.spatial_filter import apply_linear_roi
 
 BETA_MASK = (FREQS >= BETA_FMIN) & (FREQS <= BETA_FMAX)
@@ -40,7 +41,7 @@ def gait_power_modulation(ersp: np.ndarray) -> np.ndarray:
     return ersp - ersp.mean(axis=-1, keepdims=True)
 
 
-def subject_gpm(subject: str, dirs: dict) -> tuple[np.ndarray, np.ndarray]:
+def subject_gpm(subject: str, dirs: dict, spca: bool = False) -> tuple[np.ndarray, np.ndarray]:
     """GPM of one subject at the linear Cz ROI and at Cz.
 
     Parameters
@@ -49,12 +50,15 @@ def subject_gpm(subject: str, dirs: dict) -> tuple[np.ndarray, np.ndarray]:
         Subject ID.
     dirs : dict
         Dataset folders (d05_ersp and d03_clean are read).
+    spca : bool
+        Apply the spectral PCA node first (src.reference_input; then 8-40 Hz). The GPM of the
+        corrected ERSP is the source function's GPM_corr.
 
     Returns
     -------
     roi, cz : numpy.ndarray, shape (n_freqs, n_points)
     """
-    ersp = np.load(dirs["ersp"] / f"sub-{subject}_ersp_beta.npy")  # (n_ch, n_freqs, 101)
+    ersp, _ = reference_ersp(subject, dirs["ersp"], spca)  # (n_ch, n_freqs, 101)
     weights = np.load(dirs["ersp"] / f"sub-{subject}_roi_weights.npy")
     raw_path = dirs["clean"] / f"sub-{subject}_desc-icaClean_concat_raw.fif"
     ch_names = mne.io.read_raw_fif(raw_path, preload=False, verbose=False).ch_names
@@ -71,14 +75,17 @@ def draw_gpm_column(
     panel_title: str,
     anchors: tuple[float, float, float],
     first: bool,
+    freqs: np.ndarray = FREQS,
+    vlim: float = ps.GPM_VLIM,
 ) -> AxesImage:
     """Draw one GPM panel (heatmap, beta trace, events, phase bar); return the image."""
     ax_heat, ax_beta, ax_events, ax_phases = ps.gait_column(fig, subplot_spec)
+    beta_mask = (freqs >= BETA_FMIN) & (freqs <= BETA_FMAX)
     im = ps.draw_heatmap(
         ax_heat,
         gpm_group,
-        FREQS,
-        ps.GPM_VLIM,
+        freqs,
+        vlim,
         anchors,
         beta_band=(BETA_FMIN, BETA_FMAX),
         ylabel=first,
@@ -86,7 +93,7 @@ def draw_gpm_column(
     ax_heat.set_title(panel_title, fontsize=ps.FS_LABEL)
     ps.draw_beta_trace(
         ax_beta,
-        gpm_group[BETA_MASK].mean(axis=0),
+        gpm_group[beta_mask].mean(axis=0),
         ps.GPM_TRACE_YLIM,
         anchors,
         ylabel="Beta 13-30 Hz\nGPM (dB)" if first else None,
@@ -102,6 +109,9 @@ def render_gpm_figure(
     n_subjects: int,
     dataset: str,
     out_path: Path,
+    freqs: np.ndarray = FREQS,
+    vlim: float = ps.GPM_VLIM,
+    note: str = "",
 ) -> None:
     """Save the two-panel GPM figure (ROI and Cz) with one shared colour range.
 
@@ -117,13 +127,19 @@ def render_gpm_figure(
         Dataset key, for the title.
     out_path : pathlib.Path
         PNG path.
+    freqs : numpy.ndarray
+        Frequencies of the panels.
+    vlim : float
+        Colour limit, dB.
+    note : str
+        Appended to the subtitle (the spectral PCA setting); empty by default.
     """
-    vlim = ps.GPM_VLIM
+    beta_mask = (freqs >= BETA_FMIN) & (freqs <= BETA_FMAX)
     ps.report_clipping(
         "GPM (ROI + Cz panels)", [g for _, g in panels], vlim, candidates=ps.GPM_VLIM_CANDIDATES
     )
     for panel_title, gpm_group in panels:
-        trace = gpm_group[BETA_MASK].mean(axis=0)
+        trace = gpm_group[beta_mask].mean(axis=0)
         print(
             f"  {panel_title}: beta trace peak {trace.max():+.3f} dB at {trace.argmax()}%  "
             f"trough {trace.min():+.3f} dB at {trace.argmin()}%  (y {ps.GPM_TRACE_YLIM})"
@@ -145,12 +161,14 @@ def render_gpm_figure(
         fig,
         ps.figure_title(dataset, "gait power modulation (GPM)", n_subjects),
         f"GPM = ERSP (dB re standing baseline) minus each frequency's mean over the gait cycle, "
-        f"{FREQS[0]:g}-{FREQS[-1]:g} Hz",
+        f"{freqs[0]:g}-{freqs[-1]:g} Hz" + (f"; {note}" if note else ""),
         ps.scale_note(vlim, zero="0 dB (cycle mean)"),
     )
     im = None
     for col, (panel_title, gpm_group) in enumerate(panels):
-        im = draw_gpm_column(fig, gs_outer[col], gpm_group, panel_title, anchors, col == 0)
+        im = draw_gpm_column(
+            fig, gs_outer[col], gpm_group, panel_title, anchors, col == 0, freqs, vlim
+        )
     ps.add_ersp_colorbar(
         fig,
         im,

@@ -71,13 +71,18 @@ def parse_cohort_variants(report: Path | str) -> dict[str, list[str]]:
     return variants
 
 
-def load_cohort_stats(results_dir: Path | str) -> dict[str, tuple[float, float, float]]:
+def load_cohort_stats(
+    results_dir: Path | str, report: Path | str | None = None
+) -> dict[str, tuple[float, float, float]]:
     """Read the stored reference statistics of the overground cohorts.
 
     Parameters
     ----------
     results_dir : path-like
         Overground main result folder (results/jacobsen/).
+    report : path-like, optional
+        Read this report instead of ``results_dir / DUPLICATE_REPORT`` (e.g. the spectral PCA
+        off copy in supplementary/sensitivity/spca/results/).
 
     Returns
     -------
@@ -85,7 +90,8 @@ def load_cohort_stats(results_dir: Path | str) -> dict[str, tuple[float, float, 
         {"FULL" / "PRIMARY" / "MINIMAL": (t, p, mean difference in dB)}.
     """
     out = {}
-    for line in (Path(results_dir) / DUPLICATE_REPORT).read_text().splitlines():
+    path = Path(report) if report is not None else Path(results_dir) / DUPLICATE_REPORT
+    for line in path.read_text().splitlines():
         m = re.match(
             r"\s*\((a|b|c)\) (FULL|PRIMARY|MINIMAL).*?\s(\d+)\s+(\d+)\s+([-\d.]+)\s+"
             r"([\d.e-]+)\s+([+-][\d.]+) dB",

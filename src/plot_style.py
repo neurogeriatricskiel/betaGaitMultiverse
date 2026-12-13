@@ -78,10 +78,19 @@ TOPO_CBAR_LABEL = "Beta ERSP (dB re standing baseline)"
 # same rule is applied over a finer candidate set.
 GPM_VLIM_CANDIDATES = (0.5, 1.0, 1.5, 2.0)
 GPM_VLIM = 1.0
+# GPM with and without spectral PCA (scripts/15_spca_reference.py): the same rule per dataset
+# over both panels. Treadmill +/-1.5 dB (at +/-1 dB 3.41 % would be clipped); overground +/-1 dB.
+GPM_SPCA_VLIM = {"stepup": 1.5, "jacobsen": 1.0}
 
 # Beta-trace y-limits, fixed per dataset (reference and zoom figures share
 # them); both include 0 dB so the zero line is always visible.
 TRACE_YLIM = {"stepup": (-4.5, 2.5), "jacobsen": (-3.5, 0.5)}
+# Reference figure with spectral PCA (src.config.SPCA_REFERENCE; overground): the same 2 % rule
+# over a candidate set that reaches below 2 dB. Overground, PC1 removed: heatmap -2.41 to
+# +1.43 dB -> +/-2.5 dB (0 % clipped; +/-2 dB would clip 5.8 %); topographies -1.20 to -0.22 dB
+# -> +/-1.5 dB (0 %; +/-1 dB 15.6 %); beta trace -0.91 to -0.74 dB, y-limits include 0.
+REFERENCE_SPCA_VLIM_CANDIDATES = (0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
+REFERENCE_SPCA_VLIM = {"jacobsen": {"heatmap": 2.5, "topo": 1.5, "trace": (-1.5, 0.5)}}
 GPM_TRACE_YLIM = (-0.75, 0.75)
 
 # Specification-curve y-limits, fixed per dataset (cover every

@@ -11,7 +11,7 @@ from scipy.interpolate import make_interp_spline
 
 from src import apa
 from src import plot_style as ps
-from src.config import ALPHA
+from src.config import ALPHA, SPCA_DECISION_LABEL, SPCA_NODE, SPCA_OPTION_LABELS
 from src.ersp import BETA_FMAX, BETA_FMIN
 
 CI_LEVEL = 95
@@ -20,6 +20,22 @@ SIG_COLOR = "#018532"  # comet's significance green
 # interpolating splines through the per-universe bounds, 500 points, grey, alpha 0.3.
 BAND_POINTS = 500
 BAND_ALPHA = 0.3
+# Decision rows of the 54-universe figure: the three preprocessing nodes, then spectral PCA.
+NODE_ORDER_SPCA = {**ps.NODE_ORDER, **SPCA_NODE}
+
+
+def decision_label(decision: str) -> str:
+    """Return the row-group label of a decision node (spectral PCA included)."""
+    if decision == "spca":
+        return SPCA_DECISION_LABEL[0].upper() + SPCA_DECISION_LABEL[1:]
+    return ps.DECISION_LABELS[decision]
+
+
+def decision_option_label(decision: str, option: object) -> str:
+    """Return the row label of one option (spectral PCA included)."""
+    if decision == "spca":
+        return SPCA_OPTION_LABELS[option]
+    return ps.option_label(decision, option)
 
 
 def ci_band(table: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -121,7 +137,7 @@ def draw_estimates(ax: plt.Axes, table: pd.DataFrame, ylim: tuple[float, float])
     ax.legend(handles=legend, loc="upper left", frameon=False, fontsize=ps.FS_NOTE)
 
 
-def draw_decisions(ax: plt.Axes, table: pd.DataFrame) -> None:
+def draw_decisions(ax: plt.Axes, table: pd.DataFrame, node_order: dict | None = None) -> None:
     """Draw one row per decision option (Table 2.1 order) marking each universe's values.
 
     Parameters
@@ -130,11 +146,15 @@ def draw_decisions(ax: plt.Axes, table: pd.DataFrame) -> None:
         Lower panel, sharing the x-axis with the estimate panel.
     table : pandas.DataFrame
         One row per universe, sorted by ``mean``.
+    node_order : dict, optional
+        Decision -> options; default ``ps.NODE_ORDER`` (the three preprocessing nodes).
+        ``NODE_ORDER_SPCA`` adds the spectral PCA row group (column ``spca``).
     """
+    node_order = ps.NODE_ORDER if node_order is None else node_order
     x = np.arange(len(table))
-    group_colors = [plt.get_cmap("Set3")(i) for i in range(3)]
+    group_colors = [plt.get_cmap("Set3")(i) for i in range(len(node_order))]
     yticks, ylabels, y = [], [], 0
-    for g, (decision, options) in enumerate(ps.NODE_ORDER.items()):
+    for g, (decision, options) in enumerate(node_order.items()):
         first = y
         for option in options:
             if decision == "highpass_hz":
@@ -152,12 +172,12 @@ def draw_decisions(ax: plt.Axes, table: pd.DataFrame) -> None:
             )
             ax.axhline(y, color="0.9", linewidth=0.8, zorder=1)
             yticks.append(y)
-            ylabels.append(ps.option_label(decision, option))
+            ylabels.append(decision_option_label(decision, option))
             y += 1
         ax.text(
             -0.2,
             (first + y - 1) / 2,
-            ps.DECISION_LABELS[decision],
+            decision_label(decision),
             transform=ax.get_yaxis_transform(),
             ha="right",
             va="center",
@@ -180,6 +200,7 @@ def plot_spec_curve(
     n_label: int | str,
     ylim: tuple[float, float],
     out_path: Path,
+    node_order: dict | None = None,
 ) -> None:
     """Save a specification curve: estimates with CIs above, decision rows below.
 
@@ -197,6 +218,8 @@ def plot_spec_curve(
         Fixed y-limits of the estimate panel, dB.
     out_path : pathlib.Path
         PNG path.
+    node_order : dict, optional
+        Decision rows (see ``draw_decisions``); default the three preprocessing nodes.
     """
     ps.apply_rc()
     fig, (ax_top, ax_bot) = plt.subplots(
@@ -219,5 +242,5 @@ def plot_spec_curve(
     )
     band_report(table)
     draw_estimates(ax_top, table, ylim)
-    draw_decisions(ax_bot, table)
+    draw_decisions(ax_bot, table, node_order)
     ps.save(fig, out_path)

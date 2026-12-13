@@ -7,10 +7,12 @@ import numpy as np
 from scipy.stats import ttest_rel
 
 from src.ersp import beta_roi_scalar
-from src.reference_ersp import FREQS
+from src.reference_input import reference_phase_maps
 
 
-def phase_beta_values(subject: str, ersp_dir: Path) -> tuple[float, float] | None:
+def phase_beta_values(
+    subject: str, ersp_dir: Path, spca: bool = False
+) -> tuple[float, float] | None:
     """Beta (13-30 Hz) ROI value of one subject in double stance and in swing.
 
     Parameters
@@ -19,6 +21,8 @@ def phase_beta_values(subject: str, ersp_dir: Path) -> tuple[float, float] | Non
         Subject ID.
     ersp_dir : pathlib.Path
         Folder of the 06_gaitcycles2tfr outputs.
+    spca : bool
+        Apply the spectral PCA node first (src.reference_input; the overground reference).
 
     Returns
     -------
@@ -30,8 +34,8 @@ def phase_beta_values(subject: str, ersp_dir: Path) -> tuple[float, float] | Non
     if not all(p.exists() for p in [*paths, weights_path]):
         return None
     weights = np.load(weights_path)
-    beta_ds, beta_sw = (beta_roi_scalar(np.load(p), weights, FREQS) for p in paths)
-    return beta_ds, beta_sw
+    ds, sw, freqs = reference_phase_maps(subject, ersp_dir, spca)
+    return beta_roi_scalar(ds, weights, freqs), beta_roi_scalar(sw, weights, freqs)
 
 
 def paired_test(beta_ds: Sequence[float], beta_sw: Sequence[float]) -> dict:

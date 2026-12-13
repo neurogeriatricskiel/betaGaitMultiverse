@@ -14,7 +14,6 @@ References
 ----------
 Petersen et al. 2012 J Physiol 590:2443 — beta ERS at heel contact
 Bulea et al. 2015 Front Hum Neurosci 9:247 — beta ERD during swing
-Seeber et al. 2015 Front Hum Neurosci 9:1 — gait phase beta dynamics
 """
 
 from pathlib import Path

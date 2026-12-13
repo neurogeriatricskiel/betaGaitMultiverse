@@ -185,6 +185,26 @@ OPTION_LABELS = {
         "liberal": "liberal",
     },
 }
+# Spectral PCA node (src/nodes/spca_node.py). Applied after the TFR, to the
+# warped all-channel ERSP; it is NOT part of MULTIVERSE_GRID, which defines
+# the 27 preprocessing universes run by COMET (u01-u27, spca off). The
+# sPCA-on twin of universe k is universe k + SPCA_UNIVERSE_OFFSET.
+SPCA_NODE = {"spca": ["off", "pc1"]}
+SPCA_DECISION_LABEL = "spectral PCA"
+SPCA_OPTION_LABELS = {"off": "off", "pc1": "PC1 removed"}
+SPCA_FIT_FMIN = 8.0  # Hz -- fit grid floor (= TFR_FMIN)
+SPCA_FIT_FMAX = 40.0  # Hz -- fit grid ceiling (= MULTIVERSE_TFR_FMAX), both pipelines
+SPCA_N_REJECT = 1  # leading principal components removed at level "pc1"
+SPCA_UNIVERSE_OFFSET = 27
+# Reference pipelines: spectral PCA as in the source study for the overground
+# reference only (its source study applies it); the treadmill reference has none.
+# Fit definition: the node as implemented -- one fit per participant on that
+# participant's own single-task even-terrain ERSP (no pooling over conditions),
+# SPCA_FIT_FMIN-SPCA_FIT_FMAX (8-40 Hz). The 54-universe multiverse is unaffected.
+# BETAGAIT_REFERENCE_SPCA=off|pc1 overrides it for one run (the sPCA-off
+# sensitivity outputs; src.reference_input.reference_output_path).
+SPCA_REFERENCE = {"jacobsen": True, "stepup": False}
+SPCA_REFERENCE_FIT = (SPCA_FIT_FMIN, SPCA_FIT_FMAX)
 # Cohorts: SUBJECTS (reference) and MULTIVERSE_SUBJECTS live in the
 # per-dataset modules; the overground primary cohort (n = 14) is read
 # from results/jacobsen/jacobsen_duplicate_recordings.txt by
