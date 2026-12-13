@@ -6,7 +6,8 @@ Purpose
     (all 19 downloaded subjects; src.duplicate_audit, Checks 1-5) and the
     source of the overground cohorts (FULL n = 18, PRIMARY n = 14,
     MINIMAL n = 16) with their double-stance - swing statistics (08_betaphase_stats
-    reduction). Every other script reads the cohorts from
+    reduction; spectral PCA applied as in the overground reference, src.reference_input).
+    Every other script reads the cohorts from
     jacobsen_duplicate_recordings.txt (src.qc.load_cohort_variants).
 Inputs
     datasets/jacobsen/d00_raw/ (all files hashed), datasets/jacobsen/d05_ersp/ (Check 5);
@@ -41,6 +42,7 @@ from src.duplicate_audit import (  # noqa: E402
 from src.participant_split import write_split  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
 from src.qc import DUPLICATE_REPORT  # noqa: E402
+from src.reference_input import reference_output_path, reference_spca, spca_label  # noqa: E402
 
 AUDIT_REPORT = "jacobsen_dataquality_audit.txt"
 
@@ -62,9 +64,11 @@ def main() -> None:
     report.log("")
     report.header(f"CHECK 5 -- Duplicate-recording group-statistic report (see {DUPLICATE_REPORT})")
     clean, inconsistent = classify_groups(fdt_groups, hash_rows)
-    duplicates_path = results_dir("jacobsen") / DUPLICATE_REPORT
-    lines = duplicate_report_lines(clean, inconsistent, dirs["ersp"])
-    full_path = participant_dir("jacobsen") / DUPLICATE_REPORT
+    duplicates_path = reference_output_path(results_dir("jacobsen") / DUPLICATE_REPORT)
+    spca = reference_spca()
+    note = spca_label() if spca else ""
+    lines = duplicate_report_lines(clean, inconsistent, dirs["ersp"], spca, note)
+    full_path = participant_dir("jacobsen") / duplicates_path.name
     write_split("\n".join(lines) + "\n", duplicates_path, full_path, encoding="utf-8")
     print(f"\nDuplicate-recording report written -> {duplicates_path}")
 

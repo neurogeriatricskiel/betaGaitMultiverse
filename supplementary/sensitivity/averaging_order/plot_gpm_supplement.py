@@ -7,7 +7,12 @@ Purpose
     channel, then reduced with the linear Cz ROI weights (left) or taken
     at Cz (right) and averaged over the primary cohort (n = 14; src.gpm).
     Reuses the stored 06_gaitcycles2tfr ERSP; nothing is recomputed or saved besides
-    the figure. Because GPM subtracts a per-(channel, frequency) constant,
+    the figure. Spectral PCA applied first, as in the overground reference
+    (src.reference_input; PC1 removed, fit 8-40 Hz per participant, figure 8-40 Hz; the
+    GPM of the corrected ERSP is the source function's GPM_corr).
+    BETAGAIT_REFERENCE_SPCA=off writes the sPCA-off figure to
+    supplementary/sensitivity/spca/results/jacobsen_gpm_gait_spca_off.png.
+    Because GPM subtracts a per-(channel, frequency) constant,
     the double-stance - swing contrast is unchanged: the script recomputes
     it from the GPM arrays and refuses to save the figure unless it equals
     the primary result.
@@ -34,19 +39,31 @@ import matplotlib  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy.stats import ttest_rel  # noqa: E402
 
-from src.config import DATASET, DIR_RESULTS_DS, DIR_SENS_AVERAGING, SUBJECTS, TFR_N_POINTS  # noqa: E402
-from src.ersp import load_reference_anchors, phase_split_indices  # noqa: E402
-from src.gpm import BETA_MASK, render_gpm_figure, subject_gpm  # noqa: E402
+from src.config import (  # noqa: E402
+    DATASET,
+    DIR_RESULTS_DS,
+    DIR_SENS_AVERAGING,
+    SPCA_FIT_FMAX,
+    SPCA_FIT_FMIN,
+    SUBJECTS,
+    TFR_N_POINTS,
+)
+from src.ersp import BETA_FMAX, BETA_FMIN, load_reference_anchors, phase_split_indices  # noqa: E402  # noqa: E402
+from src.gpm import render_gpm_figure, subject_gpm  # noqa: E402
 from src.paths import get_dataset_dirs  # noqa: E402
-from src.qc import load_cohort_stats, load_primary_cohort  # noqa: E402
+from src.qc import DUPLICATE_REPORT, load_cohort_stats, load_primary_cohort  # noqa: E402
+from src.reference_ersp import FREQS  # noqa: E402
+from src.reference_input import reference_output_path, reference_spca  # noqa: E402
 
 
-def check_contrast_unchanged(gpm_roi: list, anchors, n_subjects: int) -> None:
+def check_contrast_unchanged(gpm_roi: list, anchors, n_subjects: int, freqs) -> None:
     """Stop unless the GPM double-stance - swing contrast equals the primary result."""
-    expected_t, expected_p, expected_diff = load_cohort_stats(DIR_RESULTS_DS)["PRIMARY"]
+    report = reference_output_path(DIR_RESULTS_DS / DUPLICATE_REPORT)
+    expected_t, expected_p, expected_diff = load_cohort_stats(DIR_RESULTS_DS, report)["PRIMARY"]
     ds_idx, sw_idx = phase_split_indices(anchors, n_points=TFR_N_POINTS)
-    ds = np.array([float(g[BETA_MASK][:, ds_idx].mean()) for g in gpm_roi])
-    sw = np.array([float(g[BETA_MASK][:, sw_idx].mean()) for g in gpm_roi])
+    beta = (freqs >= BETA_FMIN) & (freqs <= BETA_FMAX)
+    ds = np.array([float(g[beta][:, ds_idx].mean()) for g in gpm_roi])
+    sw = np.array([float(g[beta][:, sw_idx].mean()) for g in gpm_roi])
     t_stat, p_val = ttest_rel(ds, sw)
     mean_diff = float((ds - sw).mean())
     print(
@@ -76,16 +93,19 @@ def main() -> None:
         raise RuntimeError(f"PRIMARY cohort has subjects outside SUBJECTS: {unknown}")
     print(f"PRIMARY cohort ({len(subjects)}): {','.join(subjects)}")
     anchors = load_reference_anchors(dirs["anchors"])
-    roi, cz = zip(*(subject_gpm(s, dirs) for s in subjects), strict=True)
+    spca = reference_spca()
+    roi, cz = zip(*(subject_gpm(s, dirs, spca) for s in subjects), strict=True)
+    freqs = FREQS[(FREQS >= SPCA_FIT_FMIN) & (FREQS <= SPCA_FIT_FMAX)] if spca else FREQS
     roi_group, cz_group = np.mean(np.stack(roi), axis=0), np.mean(np.stack(cz), axis=0)
     print(
         f"\nCheck 1 -- max |row mean over cycle|: ROI {np.abs(roi_group.mean(axis=1)).max():.2e}"
         f" dB   Cz {np.abs(cz_group.mean(axis=1)).max():.2e} dB"
     )
-    check_contrast_unchanged(list(roi), anchors, len(subjects))
+    check_contrast_unchanged(list(roi), anchors, len(subjects), freqs)
     panels = [("Linear ROI centred on Cz", roi_group), ("Single channel Cz", cz_group)]
-    out_path = Path(DIR_SENS_AVERAGING) / f"{DATASET}_gpm_gait.png"
-    render_gpm_figure(panels, anchors, len(subjects), DATASET, out_path)
+    out_path = reference_output_path(Path(DIR_SENS_AVERAGING) / f"{DATASET}_gpm_gait.png")
+    note = "spectral PCA: PC1 removed (fit per participant)" if spca else ""
+    render_gpm_figure(panels, anchors, len(subjects), DATASET, out_path, freqs, note=note)
 
 
 if __name__ == "__main__":

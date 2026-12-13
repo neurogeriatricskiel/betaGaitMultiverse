@@ -34,6 +34,7 @@ from scipy.stats import ttest_1samp
 from src import roi_diagnostics as rd
 from src.config import DATASET, DIR_SENS_ROI
 from src.paths import get_dataset_dirs
+from src.reference_input import reference_output_path, reference_spca, spca_label
 from src.reference_stats import paired_test, phase_beta_values
 from src.roi_figures import draw_contrast_topography, draw_freq_profile
 
@@ -44,6 +45,13 @@ ROI_LABELS = {
     "without_frontal_lateral": "without Fp*/AF*, F7/F8, FT*, T*, TP*",
     "narrow": "narrow ROI, five channels nearest Cz, equal weights",
 }
+
+
+def out(name: str):
+    """Output path in results/, or its spectral PCA sensitivity copy (src.reference_input)."""
+    path = reference_output_path(DIR_SENS_ROI / name)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def joined(items) -> str:
@@ -123,13 +131,13 @@ def write_tables(maps: rd.PhaseMaps, c: np.ndarray, tests: dict) -> None:
         f"{ch[i]}\t{w[i]:.5f}\t{d[i]:.1f}\t{m[i]:.4f}\t{t[i]:.3f}\t{p[i]:.4g}\t{contrib[i]:.5f}"
         for i in np.argsort(-m)
     ]
-    (DIR_SENS_ROI / f"{DATASET}_channel_contrast.tsv").write_text("\n".join(rows) + "\n")
+    out(f"{DATASET}_channel_contrast.tsv").write_text("\n".join(rows) + "\n")
     rows = ["roi\tn_channels\tt\tdf\tp\tmean_db"]
     rows += [
         f"{k}\t{r['n_channels']}\t{r['t']:.4f}\t{r['df']}\t{r['p']:.4g}\t{r['mean']:.4f}"
         for k, r in tests.items()
     ]
-    (DIR_SENS_ROI / f"{DATASET}_roi_sensitivity.tsv").write_text("\n".join(rows) + "\n")
+    out(f"{DATASET}_roi_sensitivity.tsv").write_text("\n".join(rows) + "\n")
 
 
 def main() -> None:
@@ -137,15 +145,17 @@ def main() -> None:
     matplotlib.use("Agg")
     dirs = get_dataset_dirs(DATASET)
     cohort = rd.reference_cohort(DATASET, dirs)
-    maps = rd.load_phase_maps(cohort, dirs)
+    spca = reference_spca()
+    maps = rd.load_phase_maps(cohort, dirs, spca)
     c = rd.channel_contrast(maps)
-    phases = [phase_beta_values(s, dirs["ersp"]) for s in cohort]
+    phases = [phase_beta_values(s, dirs["ersp"], spca) for s in cohort]
     ref = paired_test(*zip(*phases, strict=True))
     gap = np.abs((maps.weights * c).sum(1) - np.array([a - b for a, b in phases])).max()
     n, fr = len(cohort), rd.channel_mask(maps.ch_names, rd.FRONTAL)
+    ref_label = f"Reference ({spca_label()})" if spca else "Stored reference"
     lines = [
         f"=== {DATASET}  n = {n}  ({joined(cohort)})",
-        f"Stored reference: t({n - 1}) = {ref['t']:.3f}, p = {ref['p']:.4g}, "
+        f"{ref_label}: t({n - 1}) = {ref['t']:.3f}, p = {ref['p']:.4g}, "
         f"mean diff = {ref['mean_diff']:+.3f} dB",
         "Check: sum_i w_i * c_i reproduces each subject's stored ROI contrast, "
         f"max |diff| = {gap:.2e} dB",
@@ -157,11 +167,12 @@ def main() -> None:
     lines += ["", "3. ROI sensitivity (weights renormalised to sum 1)"]
     lines += roi_lines(maps, variants, tests)
     lines += ["", "5. Frequency profile, group mean ERSP (dB) at Fpz and Cz"]
-    lines += draw_freq_profile(maps, DATASET, DIR_SENS_ROI / f"{DATASET}_freq_profile_fpz_cz.png")
-    topo_path = DIR_SENS_ROI / f"{DATASET}_contrast_topography.png"
-    draw_contrast_topography(c.mean(0), maps.infos[0], DATASET, n, topo_path)
+    lines += draw_freq_profile(maps, DATASET, out(f"{DATASET}_freq_profile_fpz_cz.png"))
+    topo_path = out(f"{DATASET}_contrast_topography.png")
+    note = "spectral PCA: PC1 removed" if spca else ""
+    draw_contrast_topography(c.mean(0), maps.infos[0], DATASET, n, topo_path, note)
     write_tables(maps, c, tests)
-    (DIR_SENS_ROI / f"{DATASET}_roi_channel_sensitivity.txt").write_text("\n".join(lines) + "\n")
+    out(f"{DATASET}_roi_channel_sensitivity.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
 
