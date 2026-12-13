@@ -6,7 +6,7 @@ Purpose
     segments at the recording's own sampling rate and reject cycles with
     non-finite samples or peak amplitude above AMP_THRESH
     (src.gait_segments). Time normalisation happens after the TFR, on the
-    power time series (Seeber et al. 2015).
+    power time series (Seeber et al., 2015).
 Inputs
     datasets/<ds>/d01_gaitevents/sub-*_cycles.tsv
     datasets/<ds>/d03_clean/sub-*_desc-icaClean_concat_raw.fif
@@ -18,6 +18,11 @@ Manuscript
     Methods 2.5 (gait-cycle epochs, amplitude rejection).
 Run
     BETAGAIT_DATASET=<stepup|jacobsen> python scripts/04_clean2gaitcycles.py [subject]
+Reference
+    Seeber, M., Scherer, R., Wagner, J., Solis-Escalante, T., & Müller-Putz, G. R. (2015).
+    High and low gamma EEG oscillations in central sensorimotor areas are conversely modulated
+    during the human gait cycle. *NeuroImage*, *112*, 318-326.
+    https://doi.org/10.1016/j.neuroimage.2015.03.045
 """
 
 import mne

@@ -9,6 +9,10 @@ Purpose
     two-sided, alpha 0.05; src.reference_stats). Runs on config.SUBJECTS
     (treadmill n = 17, overground n = 18); the overground primary n = 14
     statistic is in results/jacobsen/jacobsen_duplicate_recordings.txt.
+    Overground: spectral PCA applied first (src.config.SPCA_REFERENCE,
+    src.reference_input; PC1 removed, fit 8-40 Hz per participant); treadmill
+    none. BETAGAIT_REFERENCE_SPCA=off writes the overground sPCA-off copy to
+    supplementary/sensitivity/spca/results/jacobsen_betaphase_stats_spca_off.txt.
 Inputs
     datasets/<ds>/d05_ersp/sub-*_ersp_double_stance.npy, sub-*_ersp_swing.npy,
     sub-*_roi_weights.npy
@@ -25,14 +29,17 @@ from src.config import DATASET, DIR_PARTICIPANT, DIR_RESULTS_DS, SUBJECTS
 from src.ersp import BETA_FMAX, BETA_FMIN
 from src.participant_split import write_split
 from src.paths import get_dataset_dirs
+from src.reference_input import reference_output_path, reference_spca, spca_label
 from src.reference_stats import paired_test, phase_beta_values
 
 
-def subject_beta_values(subjects: list[str], ersp_dir) -> list[tuple[str, float, float]]:
+def subject_beta_values(
+    subjects: list[str], ersp_dir, spca: bool = False
+) -> list[tuple[str, float, float]]:
     """Per-subject (subject, double-stance, swing) beta ROI values in dB."""
     rows = []
     for subject in subjects:
-        values = phase_beta_values(subject, ersp_dir)
+        values = phase_beta_values(subject, ersp_dir, spca)
         if values is None:
             print(f"  [SKIP] sub-{subject}: missing double_stance/swing/roi_weights .npy")
             continue
@@ -45,7 +52,7 @@ def subject_beta_values(subjects: list[str], ersp_dir) -> list[tuple[str, float,
     return rows
 
 
-def format_summary(rows: list[tuple[str, float, float]]) -> str:
+def format_summary(rows: list[tuple[str, float, float]], spca: bool = False) -> str:
     """Text of <dataset>_betaphase_stats.txt."""
     test = paired_test([r[1] for r in rows], [r[2] for r in rows])
     n = test["n"]
@@ -54,6 +61,7 @@ def format_summary(rows: list[tuple[str, float, float]]) -> str:
         "=" * 55,
         "Normalization: dB relative to standing baseline",
         f"Beta band: {BETA_FMIN:.0f}-{BETA_FMAX:.0f} Hz  (linear Cz ROI weights)",
+        *([spca_label()[0].upper() + spca_label()[1:]] if spca else []),
         "",
         "Per-subject beta ROI-weighted ERSP (dB):",
         f"  {'subject':<10}{'double_stance':>15}{'swing':>12}{'diff':>12}",
@@ -73,12 +81,13 @@ def format_summary(rows: list[tuple[str, float, float]]) -> str:
 
 def main() -> None:
     """Compute the group statistic and write the stats file."""
-    rows = subject_beta_values(SUBJECTS, get_dataset_dirs(DATASET)["ersp"])
+    spca = reference_spca()
+    rows = subject_beta_values(SUBJECTS, get_dataset_dirs(DATASET)["ersp"], spca)
     if len(rows) < 2:
         raise RuntimeError(f"Only {len(rows)} subject(s) with double_stance/swing maps (need 2).")
-    summary = format_summary(rows)
+    summary = format_summary(rows, spca)
     print("\n" + summary)
-    out_path = DIR_RESULTS_DS / f"{DATASET}_betaphase_stats.txt"
+    out_path = reference_output_path(DIR_RESULTS_DS / f"{DATASET}_betaphase_stats.txt")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     write_split(summary + "\n", out_path, DIR_PARTICIPANT / out_path.name)
     print(f"\nSaved -> {out_path}")
