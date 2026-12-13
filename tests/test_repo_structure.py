@@ -20,7 +20,8 @@ PARTICIPANT_ONLY = (
     "_applied_settings.tsv", "_baseline_window.tsv", "_universe_subject_contrasts.tsv",
     "_universe_subject_contrasts_per_cycle.tsv", "_gedai_gate.tsv", "_join_transient.tsv",
     "_dataquality_audit.txt", "_highpass_1Hz_vs_0p2Hz.tsv", "warp_sensitivity_subjects.tsv",
-    "treadmill_stepwise_qc_S14.ipynb",
+    "treadmill_stepwise_qc_S14.ipynb", "_spca_specificity_subjects.tsv",
+    "_spca_reference_subjects.tsv",
 )  # fmt: skip
 # Reports written twice (src/participant_split.py); the distributed copy carries this line.
 SPLIT = (
