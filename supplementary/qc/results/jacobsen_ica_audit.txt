@@ -1,4 +1,4 @@
-=== jacobsen: ICA audit (rule jacobsen paper eye/muscle > 0.9)
+=== jacobsen: ICA audit (rule eye > 0.9 (Jacobsen 2022) or muscle > 0.9 (= liberal))
 
   [per-participant lines: archive/participant_level/jacobsen/jacobsen_ica_audit.txt (participant level, not distributed)]
 

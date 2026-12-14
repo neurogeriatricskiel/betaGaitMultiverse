@@ -14,7 +14,7 @@ Settings: {'duration': 2.0, 'overlap': 0.5, 'broadband_noise_multiplier': 3.0, '
 Filters (treadmill reference): high-pass 1 Hz, low-pass 60 Hz, ASR off; GEDAI before the average reference
 Metrics: % removed = 100 * (1 - after / before); variance pooled over channels and samples, and mean of per-channel fractions; ROI beta = linear Cz ROI of the Welch PSD, 13-30 Hz; fit = GEDAI on the whole recording or on each segment alone; *_trim = without 20 s at the join; absolute ROI beta before / after (V^2/Hz) in stepup_gedai_gate.tsv
 Superseded rows (role = superseded): the original whole / walking / standing rows, mean Welch; the whole-recording figure is inflated by the join transient and is not a result
-Subjects: S1, S9, S14  (258 min)
+Subjects: S1, S9, S14  (154 min)
 
   [per-participant lines: archive/participant_level/stepup/stepup_gedai_gate_check.txt (participant level, not distributed)]
 
