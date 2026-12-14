@@ -1,5 +1,5 @@
 roi	n_channels	t	df	p	mean_db
-stored	60	3.5060	13	0.003869	0.5699
-without_frontal	53	3.5137	13	0.003812	0.5607
-without_frontal_lateral	45	3.4838	13	0.004037	0.5469
-narrow	5	3.3267	13	0.00546	0.5211
+stored	60	2.5894	13	0.02245	0.0846
+without_frontal	53	2.4426	13	0.02962	0.0778
+without_frontal_lateral	45	2.3122	13	0.0378	0.0734
+narrow	5	2.0883	13	0.05701	0.1052

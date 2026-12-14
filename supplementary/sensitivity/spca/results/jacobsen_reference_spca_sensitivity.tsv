@@ -1,0 +1,25 @@
+variant	band	roi	n	mean_db	t	df	p	p_apa	k_positive
+spectral PCA off	13-30 Hz	headline ROI (linear Cz)	14	0.56993	3.506025	13	0.003869	.004	12
+spectral PCA off	13-30 Hz	no-frontal ROI	14	0.560717	3.513716	13	0.003812	.004	12
+spectral PCA off	13-30 Hz	narrow ROI (5 nearest Cz)	14	0.521115	3.326666	13	0.00546	.005	11
+spectral PCA off	13-30 Hz	Cz alone	14	0.603445	3.768399	13	0.002344	.002	12
+spectral PCA off	20-30 Hz	headline ROI (linear Cz)	14	0.498857	3.680772	13	0.00277	.003	12
+spectral PCA off	20-30 Hz	no-frontal ROI	14	0.493821	3.689857	13	0.002722	.003	12
+spectral PCA off	20-30 Hz	narrow ROI (5 nearest Cz)	14	0.426179	2.861424	13	0.013361	.013	11
+spectral PCA off	20-30 Hz	Cz alone	14	0.441412	3.086302	13	0.008672	.009	11
+PC1 removed, fit 8-40 Hz (reference)	13-30 Hz	headline ROI (linear Cz)	14	0.084557	2.58945	13	0.022451	.022	11
+PC1 removed, fit 8-40 Hz (reference)	13-30 Hz	no-frontal ROI	14	0.077797	2.442627	13	0.02962	.030	11
+PC1 removed, fit 8-40 Hz (reference)	13-30 Hz	narrow ROI (5 nearest Cz)	14	0.105218	2.088325	13	0.057007	.057	11
+PC1 removed, fit 8-40 Hz (reference)	13-30 Hz	Cz alone	14	0.167231	4.072761	13	0.001319	.001	13
+PC1 removed, fit 8-40 Hz (reference)	20-30 Hz	headline ROI (linear Cz)	14	-0.075087	-1.565871	13	0.141388	.141	5
+PC1 removed, fit 8-40 Hz (reference)	20-30 Hz	no-frontal ROI	14	-0.077432	-1.598597	13	0.133922	.134	5
+PC1 removed, fit 8-40 Hz (reference)	20-30 Hz	narrow ROI (5 nearest Cz)	14	-0.065883	-0.863797	13	0.403356	.403	4
+PC1 removed, fit 8-40 Hz (reference)	20-30 Hz	Cz alone	14	-0.074148	-0.84691	13	0.412365	.412	4
+PC1 removed, fit 8-60 Hz	13-30 Hz	headline ROI (linear Cz)	14	0.106284	1.703755	13	0.112197	.112	11
+PC1 removed, fit 8-60 Hz	13-30 Hz	no-frontal ROI	14	0.094743	1.567206	13	0.141077	.141	11
+PC1 removed, fit 8-60 Hz	13-30 Hz	narrow ROI (5 nearest Cz)	14	0.111777	1.266518	13	0.227551	.228	9
+PC1 removed, fit 8-60 Hz	13-30 Hz	Cz alone	14	0.204017	2.845792	13	0.013768	.014	10
+PC1 removed, fit 8-60 Hz	20-30 Hz	headline ROI (linear Cz)	14	-0.061452	-0.999796	13	0.335656	.336	4
+PC1 removed, fit 8-60 Hz	20-30 Hz	no-frontal ROI	14	-0.069534	-1.112156	13	0.286215	.286	4
+PC1 removed, fit 8-60 Hz	20-30 Hz	narrow ROI (5 nearest Cz)	14	-0.066107	-0.575033	13	0.575086	.575	4
+PC1 removed, fit 8-60 Hz	20-30 Hz	Cz alone	14	-0.038106	-0.331245	13	0.745739	.746	5

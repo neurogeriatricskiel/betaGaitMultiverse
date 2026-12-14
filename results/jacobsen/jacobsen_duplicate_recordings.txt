@@ -18,11 +18,12 @@ Internal consistency check: per-subject beta contrast (double_stance - swing, dB
 
 ------------------------------------------------------------------------------
 Group paired t-test (double_stance - swing), reported three ways
+(spectral PCA: PC1 removed (fit 8-40 Hz per participant))
 ------------------------------------------------------------------------------
   Variant                      N   df       t         p   mean_diff   Included subjects
-  (a) FULL                    18   17   3.958  0.001016     +0.515 dB   001,002,003,004,005,006,007,008,009,010,011,012,013,014,015,016,017,018
-  (b) PRIMARY (headline)      14   13   3.506  0.003869     +0.570 dB   001,002,003,004,005,009,010,011,012,014,015,016,017,018
-  (c) MINIMAL sensitivity     16   15   3.489  0.003295     +0.513 dB   001,002,003,004,005,006,008,009,010,011,012,014,015,016,017,018
+  (a) FULL                    18   17   3.440  0.003128     +0.091 dB   001,002,003,004,005,006,007,008,009,010,011,012,013,014,015,016,017,018
+  (b) PRIMARY (headline)      14   13   2.589   0.02245     +0.085 dB   001,002,003,004,005,009,010,011,012,014,015,016,017,018
+  (c) MINIMAL sensitivity     16   15   2.807   0.01328     +0.080 dB   001,002,003,004,005,006,008,009,010,011,012,014,015,016,017,018
 
   (a) FULL: every subject, duplicates included as-is.
   (b) PRIMARY / deduplicated: drops one of each exact-duplicate pair AND
