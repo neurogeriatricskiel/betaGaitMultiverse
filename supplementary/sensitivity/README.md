@@ -10,3 +10,4 @@ outputs in its `results/`.
 | `frontal_components/` | Heel-strike-locked activity at Fpz and Cz, and frontal deflections across universes |
 | `lowpass40/` | Treadmill raw low-pass 40 Hz vs 60 Hz |
 | `warp/` | Overground time-warp anchors |
+| `spca/` | Spectral PCA: removing the first spectral principal component (PC1); specificity controls; overground reference outputs without spectral PCA (`*_spca_off.*`) |

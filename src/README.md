@@ -9,8 +9,13 @@ The analysis library. Scripts import from here; no module writes results on impo
   datasets side by side; `python -m src.config --markdown` writes `docs/parameters.md`.
 - **Folders:** `paths.py` (per-dataset data folders), `participant_split.py` (reports written
   as a full participant-level copy in the archive and a group copy in the repository).
-- **Nodes:** `nodes/asr_node.py` (ASR decision node), `nodes/gedai_node.py` (GEDAI node; evaluated,
-  not used).
+- **Reference inputs:** `reference_input.py` (loads a reference participant's ERSP and phase
+  maps with or without spectral PCA per `SPCA_REFERENCE`; output paths of the sPCA-off
+  sensitivity copies).
+- **Multiverse statistics and figures:** `multiverse_results.py`, `spec_curve.py`,
+  `variance_decomposition.py` (variance shares over the decision nodes, spectral PCA included).
+- **Nodes:** `nodes/asr_node.py` (ASR decision node), `nodes/spca_node.py` (spectral PCA node,
+  applied after the TFR), `nodes/gedai_node.py` (GEDAI node; evaluated, not used).
 
 The root `README.md` ("Modules in src/") lists every module with its purpose and the scripts
 that use it.

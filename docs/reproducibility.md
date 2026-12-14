@@ -47,6 +47,12 @@ no participant-level file is distributed.
   an outdated statistic).
 - **Explorer:** rebuilding the page from `explorer/data/` is byte-identical; its displayed numbers
   match the stored tables (`explorer/README.md`).
+- **Spectral PCA in the overground reference (2026-12-12):** the node equals the source study's
+  `specPCAdenoising.m` within 1.9e-14 dB (`tests/test_spca_source_equivalence.py`). The overground
+  reference outputs are regenerated with it; rerunning the same scripts with
+  `BETAGAIT_REFERENCE_SPCA=off` writes the `*_spca_off.*` copies in
+  `supplementary/sensitivity/spca/results/`, byte-identical to the earlier reference outputs.
+  All treadmill outputs were hash-identical after the change.
 - **Scripts:** `tests/test_script_smoke.py` imports every script and resolves every input it names.
 
 ## Environment

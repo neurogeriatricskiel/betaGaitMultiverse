@@ -5,14 +5,29 @@ swing during walking, and does the answer survive defensible changes to EEG
 preprocessing? This repository computes the per-subject double-stance - swing
 beta contrast in two independent datasets (treadmill and overground walking)
 with a fixed reference pipeline per dataset, and repeats it over the same
-27-universe preprocessing multiverse (high-pass x ASR x IC rule) in both
-(Steegen et al., 2016; Clayson et al., 2021).
+54-universe multiverse in both (Steegen et al., 2016; Clayson et al., 2021): 27 preprocessing
+universes (high-pass x ASR x IC rule), each with spectral PCA off (u01-u27) and with the first
+spectral principal component removed after the time-frequency transform (u28-u54; 3 x 3 x 3 x 2).
+Statements about "the 27 universes" refer to the sPCA-off half.
+
+Reference pipelines: the overground reference reproduces the source study's
+pipeline including its spectral PCA step (first spectral principal component
+removed per participant, as in the source study; Jacobsen et al., 2022;
+Seeber et al., 2015); the treadmill reference has no spectral PCA
+(`SPCA_REFERENCE` in `src/config.py`; `docs/decisions.md`).
 
 Main results: treadmill t(16) = 5.10 (n = 17); overground primary cohort
-t(13) = 3.51 (n = 14 independent recordings); 27 / 27 universes p < .05 in
-each dataset.
+(n = 14 independent recordings) +0.085 dB, t(13) = 2.59, p = .022 with spectral
+PCA (13-30 Hz; at 20-30 Hz -0.075 dB, t(13) = -1.57, p = .141), and +0.570 dB,
+t(13) = 3.51 without it
+(`supplementary/sensitivity/spca/results/jacobsen_reference_spca_sensitivity.tsv`);
+27 / 27 universes p < .05 in each dataset with spectral PCA off. With PC1 removed: 6 / 27 universes p < .05 treadmill
+(22 / 27 positive), 12 / 27 overground (27 / 27 positive); all 54: 33 / 54 and 39 / 54
+(one-sample t-tests, uncorrected). Summaries: `results/<key>/<key>_multiverse_54_summary.txt`.
+Overground full cohort (n = 18): 27 / 27 with spectral PCA off, 24 / 27 with PC1 removed
+(`results/jacobsen/jacobsen_multiverse_54_full_summary.txt`).
 
-An interactive page shows all 27 universes of both datasets at the group level:
+An interactive page shows all 54 universes of both datasets at the group level:
 [Interactive multiverse explorer (opens in the browser)](https://neurogeriatricskiel.github.io/betaGaitMultiverse/explorer/multiverse_explorer.html)
 ([source file](explorer/multiverse_explorer.html); see [`explorer/README.md`](explorer/README.md)).
 
@@ -79,6 +94,12 @@ BETAGAIT_DATASET=<key> python scripts/run_multiverse.py         # 10-12 (--force
 BETAGAIT_DATASET=<key> python scripts/13_zoom_universes.py
 python scripts/14_plot_multiverse_sankey.py                    # design figure, both datasets
 
+# 3b. Spectral PCA node (reference pipelines; sPCA-on half u28-u54; 54-universe tables)
+BETAGAIT_DATASET=<key> python scripts/15_spca_reference.py
+python scripts/16_run_spca_multiverse.py drive [--reuse-dir DIR]    # heavy; detached, resumable
+python scripts/16_run_spca_multiverse.py summarise <key> [--reuse-dir DIR]
+python scripts/17_spca_multiverse_tables.py                    # both datasets
+
 # 4. Supplementary analyses (one script per question; see supplementary/README.md)
 python supplementary/sensitivity/averaging_order/plot_gpm_supplement.py           # overground only
 BETAGAIT_DATASET=<key> python supplementary/sensitivity/roi_definition/plot_roi_filter_topo.py
@@ -105,7 +126,9 @@ about 16 h treadmill, longer overground; `13_zoom_universes` 40-45 min per datas
 the first run, seconds afterwards (cached panel arrays);
 `qc_averaging_order.py` about 25 min per dataset; `qc_log_averaging_bias.py` about
 10 min; `qc_ica_audit.py` about 15 s per treadmill and 1 min per overground subject;
-`qc_join_transient.py` about 30 min; `qc_multiverse_frontal.py` about 40 min treadmill with 4
+`qc_join_transient.py` about 30 min; `16_run_spca_multiverse.py` about 20 s per universe x
+participant (891 TFR jobs for both datasets, about 5 h; with stored ERSP arrays reused, the
+remaining jobs only); `qc_multiverse_frontal.py` about 40 min treadmill with 4
 workers, longer overground; `qc_gedai_gate.py` about 60 min per subject; everything else
 under a few minutes.
 
@@ -195,7 +218,7 @@ flowchart TD
     subgraph MV["Multiverse<br/>scripts/run_multiverse.py"]
         M1["10_create_multiverse<br/>create 27 universe scripts"]:::mv
         C1[("comet/<br/>scripts/universe_*.py, multiverse_summary.csv,<br/>results/forking_paths.pkl")]:::data
-        M2["11_run_multiverse<br/>run 27 universes<br/>src/multiverse_pipeline.py"]:::mv
+        M2["11_run_multiverse<br/>run the 27 preprocessing universes<br/>src/multiverse_pipeline.py"]:::mv
         BR[("branches/, git-ignored<br/>ICA and preprocessed data<br/>per subject and branch")]:::data
         RES[("comet/results<br/>multiverse_results.pkl")]:::data
         M3["12_speccurve<br/>specification curve"]:::mv
@@ -219,9 +242,15 @@ flowchart TD
     D1 --> M4
     M4 --> ZA
     M4 --> FIG3
-    SK["14_plot_multiverse_sankey<br/>design of the 27 universes"]:::mv
+    SK["14_plot_multiverse_sankey<br/>design of the 54 universes"]:::mv
     FIG4(["figures<br/>multiverse_sankey.png / .svg / .pdf"]):::result
     CFG -.-> SK --> FIG4
+    S16["16_run_spca_multiverse<br/>spectral PCA on, u28-u54<br/>src/nodes/spca_node.py"]:::mv
+    S17["17_spca_multiverse_tables<br/>54-universe tables, variance shares"]:::mv
+    FIG5(["figures, results/DATASET<br/>DATASET_speccurve_54.png,<br/>DATASET_multiverse_universes_54.tsv"]):::result
+    BR --> S16
+    RES --> S16
+    S16 --> S17 --> FIG5
 
     QC0[("datasets/DATASET/d00_qc<br/>per-subject QC json")]:::data
     QCB["scripts/09_build_tables.py"]:::qc
@@ -266,8 +295,8 @@ and configuration. File names in the boxes omit the `sub-<ID>_` prefix.
 | 04 | `04_clean2gaitcycles.py` | `d03_clean`, `d01_gaitevents/cycles.tsv` | Gait-cycle segments RHS to RHS (`gait_segments.npy`, `gait_sfreq.npy`), `cycles_kept.tsv`; `gait_epochs_qc.json` | `d04_gaitepochs`, `d00_qc` |
 | 05, by hand | `05_freeze_gait_anchors.py` | `d04_gaitepochs/cycles_kept.tsv` | `group_gait_event_anchors_frozen.json` | `results/DATASET` |
 | 06 | `06_gaitcycles2tfr.py` | `d04_gaitepochs`, standing segment from `d03_clean`, warp anchors (treadmill: frozen file; overground: fixed 18 / 50 / 68 % from the configuration) | `ersp_beta.npy`, `ersp_double_stance.npy`, `ersp_swing.npy`, `roi_weights.npy`; ROI weight plot; `ersp_qc.json` | `d05_ersp`, `d05_roi_topo`, `d00_qc` |
-| 07 | `07_plot_betagait.py` | `d05_ersp`, `d04_gaitepochs/cycles_kept.tsv`, `d03_clean` (channel positions); overground primary cohort | `DATASET_betaersp_gait.png` | `figures` |
-| 08 | `08_betaphase_stats.py` | `d05_ersp` (double stance, swing, ROI weights) | `DATASET_betaphase_stats.txt` (group part; full report participant level) | `results/DATASET` |
+| 07 | `07_plot_betagait.py` | `d05_ersp`, `d04_gaitepochs/cycles_kept.tsv`, `d03_clean` (channel positions); overground primary cohort; overground with spectral PCA (`SPCA_REFERENCE`) | `DATASET_betaersp_gait.png` | `figures` |
+| 08 | `08_betaphase_stats.py` | `d05_ersp` (double stance, swing, ROI weights; overground: full ERSP with spectral PCA) | `DATASET_betaphase_stats.txt` (group part; full report participant level) | `results/DATASET` |
 | 09 | `09_build_tables.py` | `d00_qc`, file headers, `multiverse_results.pkl` | Cohorts, parameters used, per-universe statistics (group); subject QC, exclusions, QC flags (participant level) | `results/DATASET`; `archive/participant_level/DATASET` |
 | - | `run_reference_pipeline.py` | - | Runs 01-04 and 06-08 in order; finished subjects are skipped on rerun | - |
 
@@ -280,6 +309,9 @@ and configuration. File names in the boxes omit the `sub-<ID>_` prefix.
 | 12 | `12_speccurve.py` | `multiverse_results.pkl` | `DATASET_speccurve.png` | `figures` |
 | 13 | `13_zoom_universes.py` | `multiverse_results.pkl`, branch data, `cycles.tsv`, frozen anchors (both datasets) | `DATASET_multiverse_zoom.png`, `DATASET_zoom_arrays.npz` (replots in seconds) | `figures`, `results/DATASET` |
 | 14 | `14_plot_multiverse_sankey.py` | `MULTIVERSE_GRID` in `src/config.py` | `multiverse_sankey.png`, `.svg`, `.pdf` (replaces COMET's default node graph) | `figures` |
+| 15 | `15_spca_reference.py` | `d05_ersp` (ERSP, phase maps, ROI weights), `d03_clean` headers, stored ROI tables | `DATASET_spca_reference.txt`, `DATASET_spca_pc1_loading.tsv`; `DATASET_gpm_spca.png`, `DATASET_topo_spca.png`; 8-60 Hz fit table (supplement) | `results/DATASET`, `figures`, `supplementary/sensitivity/spca/results` |
+| 16 | `16_run_spca_multiverse.py` | `multiverse_results.pkl`, branch data, `cycles.tsv`, frozen anchors (both datasets); stored multiverse ERSP arrays when reused | sPCA-on universes 28-54 (group tables); flat-direction QC and PC1 share per universe (supplement); per-participant contrasts (participant level); float64 arrays and run log (work folder) | `supplementary/sensitivity/spca/results`; `archive/participant_level/DATASET`; `archive/sPCA` (git-ignored) |
+| 17 | `17_spca_multiverse_tables.py` | Stored 27-row tables; per-participant sPCA-off and sPCA-on contrasts (participant level) | `DATASET_multiverse_universes_spca.tsv`, `DATASET_multiverse_universes_54.tsv` (canonical), `DATASET_multiverse_54_summary.txt`, `DATASET_multiverse_variance_shares.tsv`; overground full cohort (n = 18) `jacobsen_multiverse_universes_54_full.tsv`, `jacobsen_multiverse_54_full_summary.txt`; `DATASET_speccurve_54.png` | `results/DATASET`, `figures` |
 | - | `run_multiverse.py` | - | Runs 10-12 in order | - |
 
 ### Supplementary analyses
@@ -330,6 +362,7 @@ All in `explorer/build/`.
 | `pipeline_steps.py` | Load and annotate raw data, filter, ASR, re-reference, AutoReject, ICA fit and application | stages 02-03, multiverse |
 | `preprocessing.py` | Drop channels without valid data | `pipeline_steps.py` |
 | `nodes/asr_node.py`, `nodes/gedai_node.py` | ASR decision node; GEDAI node (evaluated, not used) | `pipeline_steps.py` |
+| `nodes/spca_node.py` | Spectral PCA node (first spectral principal component removed after the TFR; levels off / PC1 removed) | `supplementary/sensitivity/spca/qc_spca_specificity.py`, `scripts/15_spca_reference.py`, `scripts/16_run_spca_multiverse.py` |
 | `ica_utils.py` | ICLabel rules and IC topography plots | stages 02-03, multiverse |
 | `applied_settings.py` | Check that the saved files carry the configured settings | 02_raw2ica, `qc_applied_settings.py` |
 | `gait_events.py` | Gait events per subject (motion capture or events.tsv) | 01_prep_gaitevents |
@@ -342,10 +375,12 @@ All in `explorer/build/`.
 | `reference_ersp.py` | Per-subject reference ERSP: baseline, warp, phase averages, QC | 06_gaitcycles2tfr |
 | `reference_stats.py` | Per-subject phase beta values; paired t-test | 08_betaphase_stats, `duplicate_audit.py` |
 | `reference_figure.py` | Group ERSP figure | 07_plot_betagait |
+| `reference_input.py` | Reference ERSP and phase maps with or without spectral PCA (`SPCA_REFERENCE`); paths of the sPCA-off sensitivity copies | 07, 08, `reference_stats.py`, `roi_diagnostics.py`, `gpm.py`, `duplicate_audit.py`, `qc_roi_channel_sensitivity.py`, `plot_gpm_supplement.py` |
 | `gpm.py` | Gait power modulation (cycle mean removed) | plot_gpm_supplement, QC |
 | `multiverse_pipeline.py` | One subject through one multiverse branch; cached universe ERSP | universe scripts (10-11), `multiverse_zoom.py` |
 | `multiverse_results.py` | Read the combined COMET results; per-universe statistics | 09, 12-13, lowpass40 supplement, QC |
-| `spec_curve.py` | Specification-curve figure | 12_speccurve, lowpass40_supplement |
+| `spec_curve.py` | Specification-curve figure (optional spectral PCA row group) | 12_speccurve, 17_spca_multiverse_tables, lowpass40_supplement |
+| `variance_decomposition.py` | Balanced-ANOVA variance shares over the decision nodes | 17_spca_multiverse_tables |
 | `multiverse_zoom.py` | Lowest / median / highest universe figure | 13_zoom_universes |
 | `multiverse_frontal.py` | Frontal diagnostics per universe | `qc_multiverse_frontal.py` |
 | `qc.py` | Per-subject QC records, QC flags, overground cohort loaders | all stages, QC |
@@ -386,6 +421,12 @@ Ruff rules E, F, I, B, UP, N and D (numpy docstrings) are enabled. `tests/README
   the source).
 - The overground absolute ERD level depends on the averaging order; the
   double-stance - swing contrast does not (`docs/decisions.md`).
+- The overground reference's spectral PCA is the source study's algorithm, but
+  fitted on single-task even-terrain walking only, 8-40 Hz in 1 Hz steps, on the
+  log-then-average ERSP with 101 cycle points (the source pools four walking
+  conditions, 2-60 Hz in 2 Hz steps, averages amplitude before the log, 100
+  points). The overground inference depends on the fit range (8-60 Hz fit:
+  t(13) = 1.70, p = .112).
 - Bad channels interpolated per subject are printed but not stored.
 - Two treadmill exclusion checks (S21, S2) were run with scripts that were not
   preserved; their outputs are kept and cited in the participant-level exclusions table.
@@ -422,5 +463,6 @@ Ruff rules E, F, I, B, UP, N and D (numpy docstrings) are enabled. `tests/README
 - Klug, M., & Gramann, K. (2021). Identifying key factors for improving ICA-based decomposition of EEG data in mobile and stationary experiments. *European Journal of Neuroscience, 54*(12), 8406-8420.
 - Mullen, T. R., et al. (2015). Real-time neuroimaging and cognitive monitoring using wearable dry EEG. *IEEE Transactions on Biomedical Engineering, 62*(11), 2553-2567.
 - Pion-Tonachini, L., Kreutz-Delgado, K., & Makeig, S. (2019). ICLabel: An automated electroencephalographic independent component classifier, dataset, and feature benchmark. *NeuroImage, 198*, 181-197.
+- Seeber, M., Scherer, R., Wagner, J., Solis-Escalante, T., & Müller-Putz, G. R. (2015). High and low gamma EEG oscillations in central sensorimotor areas are conversely modulated during the human gait cycle. *NeuroImage*, *112*, 318-326. https://doi.org/10.1016/j.neuroimage.2015.03.045
 - Steegen, S., Tuerlinckx, F., Gelman, A., & Vanpaemel, W. (2016). Increasing transparency through a multiverse analysis. *Perspectives on Psychological Science*, *11*(5), 702–712. https://doi.org/10.1177/1745691616658637
 - van Leeuwen, A. M., Welzel, J., D’Ascanio, I., Lang, C., Vinod, V., Görrisen, P., Geritz, J., Hansen, C., Gazit, E., Tov, S. S., Prusak, R., Casadei, I., Contri, A., Tampellini, F., Pellicciari, L., Lopane, G., Buonaura, G. C., Palmerini, L., Zahid, N., . . . van Dieën, J. H. (2026). Steps against the burden of Parkinson's disease (StepuP): Protocol of a randomized controlled trial elucidating the biomechanical and neurophysiological mechanisms of a speed dependent treadmill training intervention. *PLOS ONE*, *21*(6), e0348957. https://doi.org/10.1371/journal.pone.0348957

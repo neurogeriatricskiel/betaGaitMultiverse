@@ -58,6 +58,25 @@ references:
     doi: 10.18112/openneuro.ds003039.v1.0.2
   - type: article
     authors:
+      - family-names: "Seeber"
+        given-names: "M."
+      - family-names: "Scherer"
+        given-names: "R."
+      - family-names: "Wagner"
+        given-names: "J."
+      - family-names: "Solis-Escalante"
+        given-names: "T."
+      - family-names: "Müller-Putz"
+        given-names: "G. R."
+    title: "High and low gamma EEG oscillations in central sensorimotor areas are conversely modulated during the human gait cycle"
+    journal: "NeuroImage"
+    volume: 112
+    start: 318
+    end: 326
+    year: 2015
+    doi: 10.1016/j.neuroimage.2015.03.045
+  - type: article
+    authors:
       - family-names: "Steegen"
         given-names: "S."
       - family-names: "Tuerlinckx"

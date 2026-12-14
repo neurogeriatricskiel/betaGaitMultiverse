@@ -37,7 +37,7 @@ unchanged. Current wording: `src/ica_utils.py` (`select_ics_jacobsen_paper_rule`
 ### Verdict
 
 - **Eye part:** supported by the 2022 paper's text.
-- **Muscle part (P(muscle) > 0.9):** not in the 2022 paper's text as recorded in our own extraction. In 2022, muscle is handled by sPCA, which our reference does not apply.
+- **Muscle part (P(muscle) > 0.9):** not in the 2022 paper's text as recorded in our own extraction. In 2022, muscle is handled by sPCA, which our overground reference applies since 2026-12-12 (after the ICLabel rule; `docs/decisions.md`).
   - Our code and docs give no source for the muscle clause beyond the label "paper-exact".
   - The authors' code (`gaitEEG_task_terrain`) is not on this machine, so it cannot be checked whether their code adds muscle.
   - Other parameters in `src/config_jacobsen.py` quote the authors' MATLAB variable names, `ICA_bandpass_fmin` (`:123`) and `gait_event_newLat` (`:135`). So their code was read for some settings, but nothing in our repo ties the IC rule to it.

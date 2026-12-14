@@ -11,6 +11,9 @@ much do frontal channels (Fp*, AF*) contribute?
 | | `<ds>_contrast_topography.png`, `<ds>_freq_profile_fpz_cz.png` | Contrast topography; ERSP by frequency at Fpz and Cz |
 | `plot_roi_filter_topo.py` | `<ds>_roi_filter_topo.png` | ROI filter weights on the scalp |
 
+Overground outputs use the overground reference with spectral PCA (PC1 removed, fit 8-40 Hz per
+participant); the versions without it are in `../spca/results/` (`*_spca_off.*`, written with
+`BETAGAIT_REFERENCE_SPCA=off`). The ROI-filter weight figures do not depend on it.
 Select the dataset with `BETAGAIT_DATASET=<stepup|jacobsen>`. Manuscript: Supplement (ROI
 sensitivity), Discussion (frontal channels). The explorer's ROI panel reads `<ds>_roi_sensitivity.tsv`
 through `explorer/data/ROI_sensitivity_<ds>.tsv`.
