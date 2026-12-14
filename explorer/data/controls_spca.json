@@ -1,0 +1,17 @@
+{
+ "stepup": {
+  "off_max_export_diff": 5.001376672719715e-05,
+  "off_max_table_diff": 4.857248816492188e-07,
+  "on_max_table_diff": 4.995299540677678e-07,
+  "n_equal": true,
+  "ok": true
+ },
+ "jacobsen": {
+  "off_max_export_diff": 5.0020360185421e-05,
+  "off_max_table_diff": 4.936840163893841e-07,
+  "on_max_table_diff": 4.924164236363993e-07,
+  "n_equal": true,
+  "ok": true
+ },
+ "all_passed": true
+}

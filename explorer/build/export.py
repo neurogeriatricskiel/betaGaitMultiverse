@@ -4,8 +4,10 @@ Inputs (read-only):
   results/<ds>/<ds>_multiverse_universes.tsv      group n, mean, t, p, 95 % CI per universe (stored)
   results/<ds>/<ds>_zoom_arrays.npz         ROI-weighted group ERSP, 3 universes, 8-40 Hz
   results/stepup/stepup_betaphase_stats.txt        treadmill reference group line (n = 17)
-  results/jacobsen/jacobsen_betaphase_stats.txt    overground reference group line (n = 18)
-  results/jacobsen/jacobsen_duplicate_recordings.txt  overground reference, primary (n = 14) group line
+  supplementary/sensitivity/spca/results/jacobsen_betaphase_stats_spca_off.txt    overground reference without
+      spectral PCA, group line (n = 18); the copy in results/jacobsen/ has spectral PCA since 2026-12-12 and is shown
+      in the reference card by spca.py
+  supplementary/sensitivity/spca/results/jacobsen_duplicate_recordings_spca_off.txt  the same, primary (n = 14)
 Only group-level numbers are written (no subject IDs, no per-subject values, no paths, no timestamps).
 Output: explorer/data/bundles/<ds>.json
 """
@@ -63,15 +65,15 @@ B["stepup"] = dict(
                              mean_db=float(st.group(5)))),
     cohort="multiverse n = 15 of the 17 reference participants (2 not computed in the multiverse: AutoReject "
            "failure in some branches; ICA with 1 of 38 brain components)")
-jf = group_line("results/jacobsen/jacobsen_betaphase_stats.txt",
+jf = group_line("supplementary/sensitivity/spca/results/jacobsen_betaphase_stats_spca_off.txt",
                 r"n=(\d+) subjects:\s+t\((\d+)\) = ([\d.]+)\s+p = ([\d.eE-]+)\s+mean diff = ([+-][\d.]+) dB")
-jp = group_line("results/jacobsen/jacobsen_duplicate_recordings.txt",
+jp = group_line("supplementary/sensitivity/spca/results/jacobsen_duplicate_recordings_spca_off.txt",
                 r"\(b\) PRIMARY \(headline\)\s+(\d+)\s+(\d+)\s+([\d.]+)\s+([\d.eE-]+)\s+([+-][\d.]+) dB")
 B["jacobsen"] = dict(
     label="Overground", universes=universes("jacobsen"), zoom=zoom("jacobsen"),
     reference=dict(in_grid=False, u=None,
-                   note="reference pipeline is not one of the 27 universes (high-pass 0.2 Hz, ASR SD 20, balanced, "
-                        "fixed 18/50/68 % anchors)",
+                   note="reference pipeline is not one of the 27 universes (high-pass 0.2 Hz, ASR SD 20, ICLabel rule "
+                        "P(eye) > 0.9 or P(muscle) > 0.9 = liberal, fixed 18/50/68 % anchors; spectral PCA off)",
                    primary=dict(n=int(jp.group(1)), df=int(jp.group(2)), t=float(jp.group(3)), p=float(jp.group(4)),
                                 mean_db=float(jp.group(5))),
                    full=dict(n=int(jf.group(1)), df=int(jf.group(2)), t=float(jf.group(3)), p=float(jf.group(4)),
