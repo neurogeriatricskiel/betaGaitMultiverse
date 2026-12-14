@@ -1,0 +1,29 @@
+Specificity of the spectral PCA (sPCA) reduction, stepup reference pipeline
+Contrast: linear Cz-ROI double stance - swing (dB); fit grid 8-40 Hz; one-sample t-tests, two-sided, uncorrected.
+Anchors (10.0, 50.0, 59.81); random directions: 1000 draws, permuted fits: 100 draws, numpy default_rng seed 42.
+Reduction = contrast without sPCA - contrast after the control; share = reduction / contrast without sPCA.
+
+== reference cohort, n = 17; PC1 share median 90.7 % (range 77.8-95.8 %)
+  13-30 Hz
+    without sPCA                                 M = 1.660 dB, t(16) = 5.10, p < .001, 17/17 positive
+    (1) PC1 removed (node)                       M = 0.024 dB, t(16) = 0.43, p = .676, 8/17 positive; reduction 1.636 dB (99 %)
+    (2) PC2 removed                              M = 1.643 dB, t(16) = 5.08, p < .001, 17/17 positive; reduction 0.017 dB (1 %)
+    (4c) PC1 removed from the cycle mean only    M = 1.660 dB, t(16) = 5.10, p < .001, 17/17 positive; reduction 0.000 dB (0 %)
+    (4c) PC1 removed from the GPM only           M = 0.024 dB, t(16) = 0.43, p = .676, 8/17 positive; reduction 1.636 dB (99 %)
+    (4a) another participant's PC1 (k = 1)       M = 0.085 dB, t(16) = 1.45, p = .166, 9/17 positive; reduction 1.575 dB (95 %)
+    (4a) all 16 cyclic shifts: reduction median 1.572 dB, range 1.531 to 1.621 dB; own PC1 1.636 dB
+    (4b) frequency-permuted PC1, 100 draws: reduction median 1.575 dB, range 1.547 to 1.602 dB
+    (ref) flat direction removed: reduction 1.603 dB (97 %); median |cos| with flat: own PC1 0.94, PC2 0.30, permuted PC1 0.99
+    (3) random frequency directions, 1000 draws: reduction median 0.022 dB, 2.5-97.5 % −0.030 to 0.272 dB, max 0.606 dB; draws reducing at least as much as PC1: 0/1000
+  20-30 Hz
+    without sPCA                                 M = 1.469 dB, t(16) = 4.57, p < .001, 17/17 positive
+    (1) PC1 removed (node)                       M = 0.064 dB, t(16) = 0.84, p = .412, 9/17 positive; reduction 1.404 dB (96 %)
+    (2) PC2 removed                              M = 1.438 dB, t(16) = 4.67, p < .001, 17/17 positive; reduction 0.031 dB (2 %)
+    (4c) PC1 removed from the cycle mean only    M = 1.469 dB, t(16) = 4.57, p < .001, 17/17 positive; reduction 0.000 dB (0 %)
+    (4c) PC1 removed from the GPM only           M = 0.064 dB, t(16) = 0.84, p = .412, 9/17 positive; reduction 1.404 dB (96 %)
+    (4a) another participant's PC1 (k = 1)       M = 0.125 dB, t(16) = 1.01, p = .328, 11/17 positive; reduction 1.343 dB (91 %)
+    (4a) all 16 cyclic shifts: reduction median 1.348 dB, range 1.277 to 1.420 dB; own PC1 1.404 dB
+    (4b) frequency-permuted PC1, 100 draws: reduction median 1.571 dB, range 1.535 to 1.604 dB
+    (ref) flat direction removed: reduction 1.603 dB (109 %); median |cos| with flat: own PC1 0.94, PC2 0.30, permuted PC1 0.99
+    (3) random frequency directions, 1000 draws: reduction median 0.016 dB, 2.5-97.5 % −0.079 to 0.298 dB, max 0.759 dB; draws reducing at least as much as PC1: 0/1000
+

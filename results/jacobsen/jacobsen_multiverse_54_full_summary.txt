@@ -1,0 +1,11 @@
+Multiverse with the spectral PCA node, overground (jacobsen), full cohort (n = 18); ROI 13-30 Hz double stance - swing
+Universes u01-u27: spectral PCA off; u28-u54: PC1 removed (twin of u(k - 27), same participants). One-sample t-tests against 0, two-sided, uncorrected for the number of universes. The primary cohort (n = 14) is in jacobsen_multiverse_universes_54.tsv.
+
+sPCA off (u01-u27): 27 universes, n = 18 per universe; contrast 0.221 to 0.547 dB; t(17) 2.52 to 5.25; p < .05 in 27/27; positive in 27/27 (uncorrected)
+sPCA on (u28-u54): 27 universes, n = 18 per universe; contrast 0.061 to 0.132 dB; t(17) 1.58 to 4.21; p < .05 in 24/27; positive in 27/27 (uncorrected)
+all 54: 54 universes, n = 18 per universe; contrast 0.061 to 0.547 dB; t(17) 1.58 to 5.25; p < .05 in 51/54; positive in 54/54 (uncorrected)
+
+Checks
+  n = [18] in all 54 universes (expected [18])
+  values finite: True
+  sPCA-off half vs earlier n = 18 values (D2): max |diff| 4.4e-16

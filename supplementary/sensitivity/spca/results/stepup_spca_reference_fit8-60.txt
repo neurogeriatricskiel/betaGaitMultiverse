@@ -1,0 +1,27 @@
+Spectral PCA (sPCA) on the stepup reference pipeline: double stance - swing, dB re standing
+Node: first spectral principal component removed (src/nodes/spca_node.py), one fit per participant, fit grid 8-60 Hz.
+Tests: one-sample t-tests against 0, two-sided, uncorrected; k/n = participants with a positive contrast.
+
+== reference cohort, n = 17
+  QC sPCA off = stored: per participant max |diff| 1.8e-15 dB (ROI 13-30 Hz)
+  QC sPCA off = stored ROI tables (headline, no-frontal, narrow, Cz; 13-30 Hz): equal at the stored precision
+  PC1 share of the across-channel spectral covariance: median 86.1 % (range 69.0-93.9 %)
+  13-30 Hz
+    headline ROI (linear Cz)   off:         M = 1.660 dB, t(16) = 5.10, p < .001, 17/17 positive
+                               PC1 removed: M = 0.053 dB, t(16) = 0.90, p = .380, 9/17 positive
+    no-frontal ROI             off:         M = 1.554 dB, t(16) = 5.01, p < .001, 17/17 positive
+                               PC1 removed: M = 0.040 dB, t(16) = 0.71, p = .485, 8/17 positive
+    narrow ROI (5 nearest Cz)  off:         M = 1.006 dB, t(16) = 4.52, p < .001, 15/17 positive
+                               PC1 removed: M = 0.041 dB, t(16) = 0.63, p = .535, 7/17 positive
+    Cz alone                   off:         M = 0.664 dB, t(16) = 2.77, p = .014, 14/17 positive
+                               PC1 removed: M = 0.032 dB, t(16) = 0.35, p = .728, 6/17 positive
+  20-30 Hz
+    headline ROI (linear Cz)   off:         M = 1.469 dB, t(16) = 4.57, p < .001, 17/17 positive
+                               PC1 removed: M = 0.074 dB, t(16) = 1.03, p = .320, 10/17 positive
+    no-frontal ROI             off:         M = 1.375 dB, t(16) = 4.51, p < .001, 17/17 positive
+                               PC1 removed: M = 0.060 dB, t(16) = 0.87, p = .397, 10/17 positive
+    narrow ROI (5 nearest Cz)  off:         M = 0.863 dB, t(16) = 3.73, p = .002, 16/17 positive
+                               PC1 removed: M = 0.020 dB, t(16) = 0.24, p = .815, 8/17 positive
+    Cz alone                   off:         M = 0.533 dB, t(16) = 2.06, p = .056, 14/17 positive
+                               PC1 removed: M = −0.041 dB, t(16) = −0.36, p = .724, 5/17 positive
+

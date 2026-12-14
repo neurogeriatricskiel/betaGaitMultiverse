@@ -1,0 +1,49 @@
+Spectral PCA (sPCA) on the jacobsen reference pipeline: double stance - swing, dB re standing
+Node: first spectral principal component removed (src/nodes/spca_node.py), one fit per participant, fit grid 8-60 Hz.
+Tests: one-sample t-tests against 0, two-sided, uncorrected; k/n = participants with a positive contrast.
+
+== primary cohort, n = 14
+  QC sPCA off = stored: per participant max |diff| 8.9e-16 dB (ROI 13-30 Hz)
+  QC sPCA off = stored ROI tables (headline, no-frontal, narrow, Cz; 13-30 Hz): equal at the stored precision
+  PC1 share of the across-channel spectral covariance: median 93.4 % (range 71.1-97.4 %)
+  13-30 Hz
+    headline ROI (linear Cz)   off:         M = 0.570 dB, t(13) = 3.51, p = .004, 12/14 positive
+                               PC1 removed: M = 0.106 dB, t(13) = 1.70, p = .112, 11/14 positive
+    no-frontal ROI             off:         M = 0.561 dB, t(13) = 3.51, p = .004, 12/14 positive
+                               PC1 removed: M = 0.095 dB, t(13) = 1.57, p = .141, 11/14 positive
+    narrow ROI (5 nearest Cz)  off:         M = 0.521 dB, t(13) = 3.33, p = .005, 11/14 positive
+                               PC1 removed: M = 0.112 dB, t(13) = 1.27, p = .228, 9/14 positive
+    Cz alone                   off:         M = 0.603 dB, t(13) = 3.77, p = .002, 12/14 positive
+                               PC1 removed: M = 0.204 dB, t(13) = 2.85, p = .014, 10/14 positive
+  20-30 Hz
+    headline ROI (linear Cz)   off:         M = 0.499 dB, t(13) = 3.68, p = .003, 12/14 positive
+                               PC1 removed: M = −0.061 dB, t(13) = −1.00, p = .336, 4/14 positive
+    no-frontal ROI             off:         M = 0.494 dB, t(13) = 3.69, p = .003, 12/14 positive
+                               PC1 removed: M = −0.070 dB, t(13) = −1.11, p = .286, 4/14 positive
+    narrow ROI (5 nearest Cz)  off:         M = 0.426 dB, t(13) = 2.86, p = .013, 11/14 positive
+                               PC1 removed: M = −0.066 dB, t(13) = −0.58, p = .575, 4/14 positive
+    Cz alone                   off:         M = 0.441 dB, t(13) = 3.09, p = .009, 11/14 positive
+                               PC1 removed: M = −0.038 dB, t(13) = −0.33, p = .746, 5/14 positive
+
+== full cohort, n = 18
+  QC sPCA off = stored: per participant max |diff| 8.9e-16 dB (ROI 13-30 Hz)
+  PC1 share of the across-channel spectral covariance: median 93.4 % (range 71.1-97.4 %)
+  13-30 Hz
+    headline ROI (linear Cz)   off:         M = 0.515 dB, t(17) = 3.96, p = .001, 16/18 positive
+                               PC1 removed: M = 0.117 dB, t(17) = 2.34, p = .032, 15/18 positive
+    no-frontal ROI             off:         M = 0.507 dB, t(17) = 3.97, p < .001, 16/18 positive
+                               PC1 removed: M = 0.107 dB, t(17) = 2.21, p = .041, 15/18 positive
+    narrow ROI (5 nearest Cz)  off:         M = 0.533 dB, t(17) = 4.23, p < .001, 15/18 positive
+                               PC1 removed: M = 0.164 dB, t(17) = 2.13, p = .048, 13/18 positive
+    Cz alone                   off:         M = 0.582 dB, t(17) = 4.50, p < .001, 16/18 positive
+                               PC1 removed: M = 0.226 dB, t(17) = 3.60, p = .002, 14/18 positive
+  20-30 Hz
+    headline ROI (linear Cz)   off:         M = 0.445 dB, t(17) = 3.99, p < .001, 15/18 positive
+                               PC1 removed: M = −0.038 dB, t(17) = −0.74, p = .471, 5/18 positive
+    no-frontal ROI             off:         M = 0.441 dB, t(17) = 4.00, p < .001, 16/18 positive
+                               PC1 removed: M = −0.045 dB, t(17) = −0.85, p = .410, 5/18 positive
+    narrow ROI (5 nearest Cz)  off:         M = 0.441 dB, t(17) = 3.58, p = .002, 15/18 positive
+                               PC1 removed: M = −0.005 dB, t(17) = −0.05, p = .959, 7/18 positive
+    Cz alone                   off:         M = 0.457 dB, t(17) = 3.88, p = .001, 15/18 positive
+                               PC1 removed: M = 0.028 dB, t(17) = 0.28, p = .784, 9/18 positive
+

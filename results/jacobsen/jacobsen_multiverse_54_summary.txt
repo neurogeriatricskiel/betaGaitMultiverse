@@ -1,0 +1,23 @@
+Multiverse with the spectral PCA node, overground (jacobsen); ROI 13-30 Hz double stance - swing
+Universes u01-u27: spectral PCA off (the stored table); u28-u54: PC1 removed (twin of u(k - 27), same participants). One-sample t-tests against 0, two-sided, uncorrected for the number of universes.
+
+sPCA off (u01-u27): 27 universes, n = 14 per universe; contrast 0.236 to 0.588 dB; t(13) 2.30 to 4.50; p < .05 in 27/27; positive in 27/27 (uncorrected)
+sPCA on (u28-u54): 27 universes, n = 14 per universe; contrast 0.054 to 0.151 dB; t(13) 1.19 to 3.14; p < .05 in 12/27; positive in 27/27 (uncorrected)
+all 54: 54 universes, n = 14 per universe; contrast 0.054 to 0.588 dB; t(13) 1.19 to 4.50; p < .05 in 39/54; positive in 54/54 (uncorrected)
+
+Variance shares (balanced-ANOVA projection, share of the total sum of squares; the highest-order term is the residual):
+  all 54 universes (HP x ASR x IC x sPCA), group mean: sPCA 0.805, IC x sPCA 0.077, IC 0.048, ASR x sPCA 0.031, ASR x IC 0.012, ASR x IC x sPCA 0.011, ASR 0.007, HP x IC 0.003, HP x ASR x IC 0.002, residual (HP x ASR x IC x sPCA) 0.002, HP x ASR x sPCA 0.001, HP x IC x sPCA 0.001, HP x ASR 0.000, HP x sPCA 0.000, HP 0.000
+  all 54 universes (HP x ASR x IC x sPCA), group t: sPCA 0.618, ASR 0.131, ASR x sPCA 0.047, IC 0.046, HP x IC x sPCA 0.032, HP x sPCA 0.018, residual (HP x ASR x IC x sPCA) 0.018, HP x IC 0.015, HP 0.013, ASR x IC x sPCA 0.013, IC x sPCA 0.012, HP x ASR x sPCA 0.012, HP x ASR x IC 0.009, ASR x IC 0.008, HP x ASR 0.008
+  sPCA off, 27 universes (HP x ASR x IC), group mean: IC 0.663, ASR 0.179, ASR x IC 0.120, residual (HP x ASR x IC) 0.017, HP x IC 0.013, HP x ASR 0.008, HP 0.000
+  sPCA off, 27 universes (HP x ASR x IC), group t: ASR 0.662, IC 0.181, ASR x IC 0.054, HP 0.036, HP x IC 0.023, HP x ASR 0.023, residual (HP x ASR x IC) 0.021
+  sPCA on, 27 universes (HP x ASR x IC), group mean: ASR 0.488, IC 0.212, HP 0.081, ASR x IC 0.077, HP x IC 0.074, residual (HP x ASR x IC) 0.046, HP x ASR 0.023
+  sPCA on, 27 universes (HP x ASR x IC), group t: HP x IC 0.315, HP 0.174, residual (HP x ASR x IC) 0.172, HP x ASR 0.106, IC 0.095, ASR 0.084, ASR x IC 0.055
+
+Checks
+  recomputed sPCA-off group values vs stored table: max |diff| 4.9e-07
+  sPCA-on twin has the same n as its sPCA-off universe (27/27): True
+  off rows of the 54-row table reproduce the stored table exactly: True
+  sPCA-on values finite: True
+  three-factor sPCA-off shares reproduce the earlier variance decomposition (D2)
+  mean_db: max |share - earlier share| = 1.0e-16 (tolerance 1e-12)
+  t: max |share - earlier share| = 2.2e-16 (tolerance 1e-12)
